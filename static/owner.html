@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rahat Bakers — Owner Studio</title>
+  <link rel="icon" type="image/png" href="/images/rahat-logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Rahat Bakers Home">
+        <img class="brand-logo" src="/images/rahat-logo.png" alt="Rahat Bakers">
+      </a>
+      <nav class="nav">
+        <a href="/">Menu</a>
+        <a href="/owner" class="active">Owner</a>
+        <a href="/orders">Orders</a>
+        <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Log Out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Owner Menu Studio</h1>
+        <p>Create menu pages and add dishes with an image, title, description, and price.</p>
+      </div>
+    </div>
+
+    <div id="default-pwd-banner" class="auth-warning-banner" style="display: none;">
+      Default password is still active. Change your Owner and Staff passwords below before going live.
+    </div>
+
+    <section class="card card-pad" style="margin-bottom: 1.25rem;" aria-label="Accepting orders">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;">Accepting Orders</h2>
+          <div id="store-status-summary" class="muted" style="font-size:0.84rem;margin-top:0.15rem;">Loading status...</div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;" id="store-mode-btns">
+          <button type="button" class="chip" data-mode="open" onclick="setStoreMode('open')">Open</button>
+          <button type="button" class="chip" data-mode="paused" onclick="setStoreMode('paused')">Paused</button>
+          <button type="button" class="chip" data-mode="closed" onclick="setStoreMode('closed')">Closed</button>
+        </div>
+      </div>
+      <form id="store-hours-form" style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:0.75rem;">
+        <label style="display:inline-flex;align-items:center;gap:0.45rem;font-size:0.86rem;font-weight:500;padding-bottom:0.55rem;cursor:pointer;">
+          <input id="store-schedule-enabled" type="checkbox" style="width:17px;height:17px;accent-color:var(--accent);">
+          Use daily hours
+        </label>
+        <div class="field" style="margin:0;min-width:130px;">
+          <label for="store-open-time">Open</label>
+          <input id="store-open-time" class="input" type="time" value="11:00">
+        </div>
+        <div class="field" style="margin:0;min-width:130px;">
+          <label for="store-close-time">Close</label>
+          <input id="store-close-time" class="input" type="time" value="23:00">
+        </div>
+        <div class="field" style="margin:0;flex:1;min-width:200px;">
+          <label for="store-message">Notice (optional)</label>
+          <input id="store-message" class="input" type="text" placeholder="e.g. Back at 5 PM for dinner!" maxlength="240">
+        </div>
+        <button id="store-save-btn" class="btn btn-secondary btn-sm" type="submit" style="min-height:40px;">Save Hours</button>
+      </form>
+    </section>
+
+    <section class="card card-pad" style="margin-bottom: 1.25rem;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <h2 style="margin: 0; font-size: 1.05rem;">Menu Pages</h2>
+        <form id="page-form" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <input id="new-page-title" class="input" type="text" placeholder="New page name (e.g. Drinks)" maxlength="80" style="width: 230px;" required>
+          <button class="btn btn-sm" type="submit">+ New Page</button>
+        </form>
+      </div>
+      <div id="owner-pages" class="filter-bar" style="margin-bottom: 0;"></div>
+    </section>
+
+    <div class="owner-layout">
+      <section class="card card-pad">
+        <h2 id="form-heading" style="margin: 0 0 1rem; font-size: 1.15rem;">Add Menu Item</h2>
+        <form id="item-form">
+          <div class="field">
+            <label for="item-page">Menu Page *</label>
+            <select id="item-page" class="select" required></select>
+          </div>
+
+          <div class="field">
+            <label for="image-file">Dish Images <span id="images-count" class="muted" style="font-weight:500;">(0 / 4)</span></label>
+            <div id="images-grid" class="owner-images-grid"></div>
+            <div id="add-image-controls">
+              <input id="image-file" class="input" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml">
+              <div class="field-hint">Upload up to 4 images (max 5 MB each), or add an image URL below.</div>
+              <div style="display:flex;gap:0.45rem;margin-top:0.55rem;">
+                <input id="image-url" class="input" type="text" placeholder="https://example.com/dish.jpg">
+                <button id="add-url-btn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap;">+ Add URL</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="item-title">Title *</label>
+              <input id="item-title" class="input" type="text" placeholder="e.g. Truffle Pasta" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="item-price">Price (Rs)</label>
+              <input id="item-price" class="input" type="number" step="any" min="0" value="0" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="item-desc">Description</label>
+            <textarea id="item-desc" class="textarea" placeholder="Short description shown on the menu card..." maxlength="600"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="item-long-desc">Long Description</label>
+            <textarea id="item-long-desc" class="textarea" style="min-height: 115px;" placeholder="Full details, ingredients, preparation, allergens, serving notes..." maxlength="4000"></textarea>
+            <div class="field-hint">Shown when a customer clicks the dish to open its detail view.</div>
+          </div>
+
+          <div class="field">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem;">
+              <label style="margin:0;">Options / Sizes <span class="muted" style="font-weight:500;">(optional)</span></label>
+              <button id="add-option-btn" class="btn btn-secondary btn-sm" type="button" style="padding:0.2rem 0.55rem;font-size:0.76rem;">+ Add Option</button>
+            </div>
+            <div id="options-list" style="display:flex;flex-direction:column;gap:0.45rem;"></div>
+            <div class="field-hint">Customers pick one option (radio button) before adding to order, e.g. Small / Medium / Large / Family.</div>
+          </div>
+
+          <div class="field" style="display:flex;align-items:center;gap:0.55rem;">
+            <input id="item-available" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--accent);">
+            <label for="item-available" style="margin:0;cursor:pointer;">In stock (available for ordering)</label>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem;">
+            <button id="submit-btn" class="btn" style="flex: 1;" type="submit">Add Item</button>
+            <button id="cancel-btn" class="btn btn-secondary" type="button" style="display: none;">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
+          <h2 style="margin: 0; font-size: 1.15rem;">Current Menu</h2>
+          <span id="item-count" class="muted" style="font-size: 0.88rem;">0 items</span>
+        </div>
+        <div id="owner-list" class="owner-list"></div>
+      </section>
+    </div>
+
+    <div class="owner-admin-grid">
+      <section class="card card-pad">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.65rem;">
+          <h2 style="margin:0;font-size:1.05rem;">Backups &amp; Data Safety</h2>
+          <button id="backup-now-btn" class="btn btn-sm" type="button">Back Up Now</button>
+        </div>
+        <p class="muted" style="margin:0 0 0.75rem;font-size:0.85rem;">Automatic daily WAL-safe snapshots of your database and uploaded images are stored under <code>DATA_DIR/backups/</code>.</p>
+        <div id="backup-status" class="muted" style="font-size:0.84rem;">Loading backups...</div>
+      </section>
+
+      <section class="card card-pad">
+        <h2 style="margin:0 0 0.65rem;font-size:1.05rem;">Change Account Password</h2>
+        <form id="pwd-form" style="display:flex;flex-direction:column;gap:0.65rem;">
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <select id="pwd-user" class="select" style="flex:1;min-width:130px;">
+              <option value="owner">owner (Owner)</option>
+              <option value="staff">staff (Kitchen)</option>
+            </select>
+            <input id="pwd-new" class="input" type="password" placeholder="New password (min 6 chars)" minlength="6" style="flex:2;min-width:180px;" required>
+          </div>
+          <button class="btn btn-secondary btn-sm" type="submit" style="align-self:flex-start;">Update Password</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    const MAX_IMAGES = 4;
+    const state = {
+      pages: [],
+      items: [],
+      activePageId: null,
+      editingId: null,
+      images: [], // array of existing URLs or data:image/... strings (max 4)
+      options: [], // array of { label, price }
+    };
+
+    const els = {
+      pageForm: document.getElementById("page-form"),
+      newPageTitle: document.getElementById("new-page-title"),
+      ownerPages: document.getElementById("owner-pages"),
+      itemPage: document.getElementById("item-page"),
+      form: document.getElementById("item-form"),
+      heading: document.getElementById("form-heading"),
+      file: document.getElementById("image-file"),
+      url: document.getElementById("image-url"),
+      addUrlBtn: document.getElementById("add-url-btn"),
+      imagesGrid: document.getElementById("images-grid"),
+      imagesCount: document.getElementById("images-count"),
+      addImageControls: document.getElementById("add-image-controls"),
+      title: document.getElementById("item-title"),
+      price: document.getElementById("item-price"),
+      desc: document.getElementById("item-desc"),
+      longDesc: document.getElementById("item-long-desc"),
+      optionsList: document.getElementById("options-list"),
+      addOptionBtn: document.getElementById("add-option-btn"),
+      available: document.getElementById("item-available"),
+      submit: document.getElementById("submit-btn"),
+      cancel: document.getElementById("cancel-btn"),
+      list: document.getElementById("owner-list"),
+      count: document.getElementById("item-count"),
+      backupBtn: document.getElementById("backup-now-btn"),
+      backupStatus: document.getElementById("backup-status"),
+      pwdForm: document.getElementById("pwd-form"),
+      pwdUser: document.getElementById("pwd-user"),
+      pwdNew: document.getElementById("pwd-new"),
+      defaultPwdBanner: document.getElementById("default-pwd-banner"),
+      storeSummary: document.getElementById("store-status-summary"),
+      storeModeBtns: document.getElementById("store-mode-btns"),
+      storeHoursForm: document.getElementById("store-hours-form"),
+      storeScheduleEnabled: document.getElementById("store-schedule-enabled"),
+      storeOpenTime: document.getElementById("store-open-time"),
+      storeCloseTime: document.getElementById("store-close-time"),
+      storeMessage: document.getElementById("store-message"),
+      storeSaveBtn: document.getElementById("store-save-btn"),
+    };
+    let currentStoreMode = "open";
+
+    function renderImagesEditor() {
+      els.imagesCount.textContent = `(${state.images.length} / ${MAX_IMAGES})`;
+      if (state.images.length === 0) {
+        els.imagesGrid.innerHTML = `<div class="owner-images-empty">No images added yet</div>`;
+      } else {
+        els.imagesGrid.innerHTML = state.images.map((src, i) => `
+          <div class="owner-img-tile">
+            <img src="${App.esc(src)}" alt="Image ${i + 1}" onerror="this.src=App.fallbackImage()">
+            ${i === 0 ? `<span class="owner-img-cover">Cover</span>` : ""}
+            <button type="button" class="owner-img-remove" title="Remove image" aria-label="Remove image ${i + 1}" onclick="removeFormImage(${i})">×</button>
+          </div>
+        `).join("");
+      }
+      const full = state.images.length >= MAX_IMAGES;
+      els.file.disabled = full;
+      els.url.disabled = full;
+      els.addUrlBtn.disabled = full;
+      els.addImageControls.style.opacity = full ? "0.55" : "1";
+    }
+
+    function removeFormImage(idx) {
+      state.images.splice(idx, 1);
+      renderImagesEditor();
+    }
+
+    function renderOptionsEditor() {
+      if (state.options.length === 0) {
+        els.optionsList.innerHTML = "";
+        return;
+      }
+      els.optionsList.innerHTML = state.options.map((opt, i) => `
+        <div style="display:flex;gap:0.4rem;align-items:center;">
+          <input class="input" type="text" placeholder="e.g. Small, Large" maxlength="60" value="${App.esc(opt.label)}" oninput="state.options[${i}].label = this.value" style="flex:2;">
+          <input class="input" type="number" step="any" min="0" placeholder="Price" value="${App.esc(opt.price)}" oninput="state.options[${i}].price = this.value" style="flex:1;min-width:85px;">
+          <button type="button" class="btn btn-danger btn-sm" style="padding:0.42rem 0.6rem;" onclick="removeOptionRow(${i})" title="Remove option">×</button>
+        </div>
+      `).join("");
+    }
+
+    function removeOptionRow(idx) {
+      state.options.splice(idx, 1);
+      renderOptionsEditor();
+    }
+
+    els.addOptionBtn.addEventListener("click", () => {
+      if (state.options.length >= 12) {
+        App.toast("Maximum of 12 options per item.");
+        return;
+      }
+      state.options.push({ label: "", price: "" });
+      renderOptionsEditor();
+    });
+
+    function resetForm() {
+      state.editingId = null;
+      state.images = [];
+      state.options = [];
+      els.form.reset();
+      els.price.value = "0";
+      els.available.checked = true;
+      if (state.activePageId !== null) {
+        els.itemPage.value = String(state.activePageId);
+      }
+      renderImagesEditor();
+      renderOptionsEditor();
+      els.heading.textContent = "Add Menu Item";
+      els.submit.textContent = "Add Item";
+      els.cancel.style.display = "none";
+    }
+
+    els.file.addEventListener("change", () => {
+      const files = Array.from(els.file.files || []);
+      els.file.value = "";
+      if (files.length === 0) return;
+
+      const remaining = MAX_IMAGES - state.images.length;
+      if (remaining <= 0) {
+        App.toast(`Maximum of ${MAX_IMAGES} images reached.`);
+        return;
+      }
+      if (files.length > remaining) {
+        App.toast(`Only ${remaining} more image${remaining === 1 ? "" : "s"} can be added (max ${MAX_IMAGES}).`);
+      }
+
+      const toRead = files.slice(0, remaining);
+      for (const file of toRead) {
+        if (file.size > 5 * 1024 * 1024) {
+          App.toast(`"${file.name}" is larger than 5 MB.`);
+          continue;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (state.images.length < MAX_IMAGES) {
+            state.images.push(String(reader.result || ""));
+            renderImagesEditor();
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    function addUrlImage() {
+      const val = els.url.value.trim();
+      if (!val) return;
+      if (state.images.length >= MAX_IMAGES) {
+        App.toast(`Maximum of ${MAX_IMAGES} images reached.`);
+        return;
+      }
+      if (!(val.startsWith("http://") || val.startsWith("https://") || val.startsWith("/"))) {
+        App.toast("Image URL must start with http://, https://, or /.");
+        return;
+      }
+      state.images.push(val);
+      els.url.value = "";
+      renderImagesEditor();
+    }
+
+    els.addUrlBtn.addEventListener("click", addUrlImage);
+    els.url.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addUrlImage();
+      }
+    });
+
+    els.cancel.addEventListener("click", resetForm);
+
+    async function loadMenu() {
+      try {
+        const data = await App.api("/api/menu");
+        state.pages = data.pages || [];
+        state.items = data.items || [];
+        if (state.activePageId !== null && !state.pages.some((p) => p.id === state.activePageId)) {
+          state.activePageId = null;
+        }
+        renderPages();
+        renderList();
+      } catch (err) {
+        els.list.innerHTML = `<div class="empty-state">${App.esc(err.message)}</div>`;
+      }
+    }
+
+    function renderPages() {
+      const selectedBefore = els.itemPage.value;
+      els.itemPage.innerHTML = state.pages
+        .map((p) => `<option value="${p.id}">${App.esc(p.title)}</option>`)
+        .join("");
+
+      if (state.activePageId !== null) {
+        els.itemPage.value = String(state.activePageId);
+      } else if (selectedBefore && state.pages.some((p) => String(p.id) === selectedBefore)) {
+        els.itemPage.value = selectedBefore;
+      }
+
+      const allChip = `<button type="button" class="chip ${state.activePageId === null ? "active" : ""}" onclick="selectOwnerPage(null)">All Pages (${state.items.length})</button>`;
+      const pageChips = state.pages.map((p) => {
+        const count = state.items.filter((it) => it.page_id === p.id).length;
+        const active = state.activePageId === p.id ? "active" : "";
+        return `
+          <span style="display:inline-flex;align-items:center;gap:0.2rem;">
+            <button type="button" class="chip ${active}" onclick="selectOwnerPage(${p.id})">${App.esc(p.title)} (${count})</button>
+            ${state.pages.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" style="padding:0.22rem 0.45rem;border-radius:999px;" title="Delete page" onclick="deletePage(${p.id})">×</button>` : ""}
+          </span>
+        `;
+      }).join("");
+      els.ownerPages.innerHTML = allChip + pageChips;
+    }
+
+    function selectOwnerPage(pageId) {
+      state.activePageId = pageId;
+      if (pageId !== null && state.editingId === null) {
+        els.itemPage.value = String(pageId);
+      }
+      renderPages();
+      renderList();
+    }
+
+    async function deletePage(pageId) {
+      const page = state.pages.find((p) => p.id === pageId);
+      if (!page || !confirm(`Delete page "${page.title}"? Items on it will be moved to another page.`)) return;
+      try {
+        await App.api(`/api/pages/${pageId}`, { method: "DELETE" });
+        if (state.activePageId === pageId) state.activePageId = null;
+        App.toast("Menu page deleted.");
+        await loadMenu();
+      } catch (err) {
+        App.toast(err.message);
+      }
+    }
+
+    els.pageForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = els.newPageTitle.value.trim();
+      if (!title) return;
+      try {
+        const res = await App.api("/api/pages", {
+          method: "POST",
+          body: JSON.stringify({ title }),
+        });
+        els.newPageTitle.value = "";
+        state.activePageId = res.page.id;
+        App.toast(`Page "${res.page.title}" created.`);
+        await loadMenu();
+      } catch (err) {
+        App.toast(err.message);
+      }
+    });
+
+    function renderList() {
+      const visibleItems = state.activePageId === null
+        ? state.items
+        : state.items.filter((it) => it.page_id === state.activePageId);
+
+      els.count.textContent = `${visibleItems.length} item${visibleItems.length === 1 ? "" : "s"}`;
+      if (visibleItems.length === 0) {
+        els.list.innerHTML = `<div class="empty-state">No menu items on this page yet. Add your first dish on the left.</div>`;
+        return;
+      }
+
+      const pageTitleById = new Map(state.pages.map((p) => [p.id, p.title]));
+      els.list.innerHTML = visibleItems.map((item) => {
+        const imgs = Array.isArray(item.images) && item.images.length
+          ? item.images
+          : (item.image_url ? [item.image_url] : []);
+        const img = imgs[0] ? App.esc(imgs[0]) : App.fallbackImage();
+        const pageName = pageTitleById.get(item.page_id) || "";
+        const metaParts = [];
+        if (pageName) metaParts.push(`Page: ${App.esc(pageName)}`);
+        if (imgs.length > 1) metaParts.push(`${imgs.length} photos`);
+        if (Array.isArray(item.options) && item.options.length > 0) metaParts.push(`${item.options.length} options`);
+        if (item.long_description) metaParts.push("Long description");
+        const isAvail = item.available !== false;
+        return `
+          <article class="card owner-item ${isAvail ? "" : "owner-item-soldout"}">
+            <img src="${img}" alt="${App.esc(item.title)}" onerror="this.src=App.fallbackImage()">
+            <div class="owner-item-body">
+              <h3>
+                ${App.esc(item.title)}
+                <span class="dish-price" style="margin-left:0.4rem;">${App.money(item.price)}</span>
+                ${isAvail ? "" : `<span class="badge badge-cancelled" style="margin-left:0.35rem;">Sold Out</span>`}
+              </h3>
+              ${metaParts.length ? `<div class="muted" style="font-size:0.78rem;margin-top:0.12rem;">${metaParts.join(" · ")}</div>` : ""}
+              <p>${App.esc(item.description || "No description")}</p>
+            </div>
+            <div class="owner-item-actions" style="flex-wrap:wrap;">
+              <button class="btn ${isAvail ? "btn-secondary" : ""} btn-sm" type="button" onclick="toggleAvailability(${item.id}, ${!isAvail})">
+                ${isAvail ? "Mark Sold Out" : "Mark In Stock"}
+              </button>
+              <button class="btn btn-secondary btn-sm" type="button" onclick="editItem(${item.id})">Edit</button>
+              <button class="btn btn-danger btn-sm" type="button" onclick="deleteItem(${item.id})">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function toggleAvailability(id, nextAvailable) {
+      try {
+        await App.api(`/api/menu/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ available: nextAvailable }),
+        });
+        App.toast(nextAvailable ? "Item marked In Stock." : "Item marked Sold Out.");
+        await loadMenu();
+      } catch (err) {
+        App.toast(err.message);
+      }
+    }
+
+    function editItem(id) {
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+      state.editingId = id;
+      const imgs = Array.isArray(item.images) && item.images.length
+        ? item.images
+        : (item.image_url ? [item.image_url] : []);
+      state.images = imgs.slice(0, MAX_IMAGES);
+      els.file.value = "";
+      els.url.value = "";
+      if (item.page_id) els.itemPage.value = String(item.page_id);
+      els.title.value = item.title || "";
+      const p = Number(item.price || 0);
+      els.price.value = Number.isInteger(p) ? String(p) : String(p);
+      els.desc.value = item.description || "";
+      els.longDesc.value = item.long_description || "";
+      state.options = Array.isArray(item.options)
+        ? item.options.map((o) => ({ label: o.label || "", price: String(o.price ?? "") }))
+        : [];
+      els.available.checked = item.available !== false;
+      renderImagesEditor();
+      renderOptionsEditor();
+      els.heading.textContent = `Edit "${item.title}"`;
+      els.submit.textContent = "Save Changes";
+      els.cancel.style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function deleteItem(id) {
+      const item = state.items.find((i) => i.id === id);
+      if (!item || !confirm(`Delete "${item.title}" from the menu?`)) return;
+      try {
+        await App.api(`/api/menu/${id}`, { method: "DELETE" });
+        if (state.editingId === id) resetForm();
+        App.toast("Menu item deleted.");
+        await loadMenu();
+      } catch (err) {
+        App.toast(err.message);
+      }
+    }
+
+    els.form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = els.title.value.trim();
+      if (!title) {
+        App.toast("Title is required.");
+        return;
+      }
+
+      // If the user typed a URL in the box without clicking "+ Add URL", include it automatically
+      const pendingUrl = els.url.value.trim();
+      if (pendingUrl) {
+        if (state.images.length >= MAX_IMAGES) {
+          App.toast(`Maximum of ${MAX_IMAGES} images reached.`);
+          return;
+        }
+        if (!(pendingUrl.startsWith("http://") || pendingUrl.startsWith("https://") || pendingUrl.startsWith("/"))) {
+          App.toast("Image URL must start with http://, https://, or /.");
+          return;
+        }
+        state.images.push(pendingUrl);
+        els.url.value = "";
+        renderImagesEditor();
+      }
+
+      const cleanedOptions = state.options
+        .map((o) => ({ label: String(o.label || "").trim(), price: Number(o.price === "" ? 0 : o.price) }))
+        .filter((o) => o.label);
+
+      const payload = {
+        page_id: els.itemPage.value ? Number(els.itemPage.value) : null,
+        title,
+        description: els.desc.value.trim(),
+        long_description: els.longDesc.value.trim(),
+        price: Number(els.price.value || 0),
+        options: cleanedOptions,
+        available: els.available.checked,
+        images: state.images.slice(0, MAX_IMAGES),
+      };
+
+      els.submit.disabled = true;
+      try {
+        if (state.editingId !== null) {
+          await App.api(`/api/menu/${state.editingId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          App.toast("Menu item updated.");
+        } else {
+          await App.api("/api/menu", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          App.toast("Menu item added.");
+        }
+        resetForm();
+        await loadMenu();
+      } catch (err) {
+        App.toast(err.message, 3200);
+      } finally {
+        els.submit.disabled = false;
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      try {
+        await App.api("/api/auth/logout", { method: "POST" });
+      } finally {
+        window.location.replace("/login");
+      }
+    });
+
+    async function loadBackups() {
+      try {
+        const res = await App.api("/api/backups");
+        const list = res.backups || [];
+        if (list.length === 0) {
+          els.backupStatus.textContent = "No backups created yet.";
+          return;
+        }
+        const latest = list[0];
+        const kb = (latest.size_bytes / 1024).toFixed(1);
+        els.backupStatus.innerHTML = `
+          <div><strong>Latest:</strong> ${App.esc(latest.filename)} (${kb} KB${latest.has_uploads ? " + uploads" : ""})</div>
+          <div style="margin-top:0.2rem;">Saved ${App.esc(App.formatTime(latest.created_at))} · ${list.length} / ${res.keep_count} kept</div>
+        `;
+      } catch (err) {
+        els.backupStatus.textContent = err.message;
+      }
+    }
+
+    els.backupBtn.addEventListener("click", async () => {
+      els.backupBtn.disabled = true;
+      els.backupBtn.textContent = "Backing up...";
+      try {
+        const res = await App.api("/api/backup", { method: "POST" });
+        App.toast(`Backup created: ${res.backup.filename}`);
+        await loadBackups();
+      } catch (err) {
+        App.toast(err.message);
+      } finally {
+        els.backupBtn.disabled = false;
+        els.backupBtn.textContent = "Back Up Now";
+      }
+    });
+
+    els.pwdForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = els.pwdUser.value;
+      const new_password = els.pwdNew.value;
+      if (new_password.length < 6) {
+        App.toast("Password must be at least 6 characters.");
+        return;
+      }
+      try {
+        await App.api("/api/auth/change-password", {
+          method: "POST",
+          body: JSON.stringify({ username, new_password }),
+        });
+        els.pwdNew.value = "";
+        App.toast(`Password updated for "${username}".`);
+        checkAuthInfo();
+      } catch (err) {
+        App.toast(err.message);
+      }
+    });
+
+    async function checkAuthInfo() {
+      try {
+        const me = await App.api("/api/auth/me");
+        if (me && me.is_default_password) {
+          els.defaultPwdBanner.style.display = "block";
+        } else {
+          els.defaultPwdBanner.style.display = "none";
+        }
+      } catch (_) {}
+    }
+
+    function applyStoreStatusUI(data) {
+      currentStoreMode = data.mode || "open";
+      els.storeModeBtns.querySelectorAll(".chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === currentStoreMode);
+      });
+      els.storeScheduleEnabled.checked = Boolean(data.schedule_enabled);
+      els.storeOpenTime.value = data.open_time || "11:00";
+      els.storeCloseTime.value = data.close_time || "23:00";
+      els.storeMessage.value = data.message || "";
+      if (data.accepting_orders) {
+        const hrs = data.schedule_enabled ? ` · Daily hours ${data.open_time}–${data.close_time}` : "";
+        els.storeSummary.textContent = `Currently accepting orders${hrs}.`;
+      } else {
+        els.storeSummary.textContent = `Not accepting orders (${data.effective_status}): ${data.reason}`;
+      }
+    }
+
+    async function loadStoreStatus() {
+      try {
+        const data = await App.api("/api/store-status");
+        applyStoreStatusUI(data);
+      } catch (err) {
+        els.storeSummary.textContent = err.message;
+      }
+    }
+
+    async function saveStoreStatus(mode = currentStoreMode) {
+      els.storeSaveBtn.disabled = true;
+      try {
+        const data = await App.api("/api/store-status", {
+          method: "PUT",
+          body: JSON.stringify({
+            mode,
+            schedule_enabled: els.storeScheduleEnabled.checked,
+            open_time: els.storeOpenTime.value || "11:00",
+            close_time: els.storeCloseTime.value || "23:00",
+            message: els.storeMessage.value.trim(),
+          }),
+        });
+        applyStoreStatusUI(data);
+        App.toast(`Store set to ${data.mode.toUpperCase()}.`);
+      } catch (err) {
+        App.toast(err.message);
+      } finally {
+        els.storeSaveBtn.disabled = false;
+      }
+    }
+
+    function setStoreMode(mode) {
+      saveStoreStatus(mode);
+    }
+
+    els.storeHoursForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveStoreStatus(currentStoreMode);
+    });
+
+    renderImagesEditor();
+    renderOptionsEditor();
+    checkAuthInfo();
+    loadStoreStatus();
+    loadMenu();
+    loadBackups();
+  </script>
+</body>
+</html>

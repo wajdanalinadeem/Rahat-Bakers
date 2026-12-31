@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+data/
+menu/
+*.db-wal
+*.db-shm
+pizza_box_dm.txt
+keep_alive.py
+.env

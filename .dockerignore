@@ -1,0 +1,15 @@
+.git
+.gitignore
+__pycache__/
+*.pyc
+data/
+menu/
+*.db-wal
+*.db-shm
+context.md
+p1_p2_roadmap.txt
+README.md
+pizza_box_dm.txt
+keep_alive.py
+seed_rahat_menu.py
+.env

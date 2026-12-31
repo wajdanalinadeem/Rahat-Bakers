@@ -1,0 +1,48 @@
+Hearth Restaurant App — P1 & P2 Roadmap
+========================================
+
+P1 — Essential for Smooth Daily Operations
+------------------------------------------
+
+1. Order Lifecycle Controls & Confirmation
+   - Delivery fee, minimum order, and tax/discount calculation server-side (currently total is only the item subtotal).
+   - Estimated delivery time (ETA) shown to the customer after ordering (e.g., "Estimated delivery: 35-45 mins").
+   - Order cancellation / edit policy (allow staff to record a cancellation reason and notify the customer automatically in chat).
+   - Auto-status messages in chat — when staff changes an order to preparing, ready, or completed, automatically post a concise status update into that customer's chat thread.
+
+2. Item Customizations & Add-ons (Modifiers)
+   - Support sizes (Regular / Large), spice levels (Mild / Spicy), crusts, extras (+Cheese, +Dip), and combos/deals.
+   - Add optional modifier groups with per-option price deltas snapshotted into order_items.
+
+3. Operating Hours & Store Open/Closed Switch
+   - Let the owner toggle Accepting Orders: Open / Paused / Closed (plus scheduled daily hours) so orders do not pile up after closing time.
+
+4. Rider / Delivery Dispatch View
+   - Add a rider_name / out_for_delivery status between ready and completed.
+   - Provide a simple mobile view for riders (tel: call button, one-tap address copy / Google Maps link, COD payment amount to collect, and Mark Delivered).
+
+5. Printing & Receipts (Thermal Kitchen Tickets)
+   - Add a print-formatted order ticket button (window.print() CSS stylesheet for 58mm/80mm thermal printers) showing order #, timestamp, customer name, phone, delivery address, items, notes, and total COD amount.
+
+
+P2 — Customer Experience & Retention
+------------------------------------
+
+6. Menu Search & Quick Filters on Client Page
+   - Expose the existing GET /api/menu?q=... search endpoint on the client menu page, plus dietary/popular tags (e.g., Spicy, Veg, Popular, Deal).
+
+7. Payment Method Support
+   - Add a payment selector (COD / Bank Transfer / Card) and a payment_status (unpaid / paid) badge on /orders.
+   - For bank transfer or local wallets (e.g., Easypaisa / JazzCash / IBAN), allow customers to upload a payment screenshot inside checkout or chat.
+
+8. Delivery Zones / Area Validation
+   - Let the owner define serviceable areas/zones with different delivery fees (e.g., DHA: Rs 150, Gulberg: Rs 100), and let customers pick their area before typing street details.
+
+9. Promo Codes & Combo Deals
+   - Support percentage or flat coupon codes with expiry dates and minimum order totals, validated server-side.
+
+10. Order History & Reorder
+    - Add a one-tap Reorder button on past order cards inside the user's chat so repeat customers can refill their bag in seconds.
+
+11. Account Recovery Beyond Cookies
+    - Allow optional OTP/PIN lookup by phone number (when SMS/WhatsApp integration is added) so customers switching phones or clearing cookies can recover saved addresses and chat history.

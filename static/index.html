@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rahat Bakers — Since 1950 · Menu</title>
+  <link rel="icon" type="image/png" href="/images/rahat-logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Rahat Bakers Home">
+        <img class="brand-logo" src="/images/rahat-logo.png" alt="Rahat Bakers — Since 1950">
+      </a>
+      <nav class="nav">
+        <a href="/" class="active">Menu</a>
+        <button id="chat-open" class="btn btn-secondary btn-sm" type="button">Chat</button>
+        <button id="cart-open" class="btn btn-sm cart-toggle" type="button">
+          Order <span id="cart-count" class="cart-badge">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="rahat-hero" aria-label="Rahat Bakers introduction">
+      <div class="rahat-hero-brand">
+        <div class="rahat-hero-logo-wrap">
+          <img class="rahat-hero-logo" src="/images/rahat-logo.png" alt="Rahat Bakers Since 1950">
+        </div>
+        <div class="rahat-hero-copy">
+          <span class="rahat-hero-kicker">Lahore Heritage · Since 1950</span>
+          <h1>Rahat Bakers &amp; Sweets</h1>
+          <p>Fresh cakes, pastries, biscuits, mithai &amp; savoury snacks crafted daily.</p>
+          <div class="rahat-hero-stats">
+            <span class="rahat-stat-pill" id="stat-items">549 Items</span>
+            <span class="rahat-stat-pill" id="stat-cats">30 Categories</span>
+            <span class="rahat-stat-pill">Open Daily</span>
+          </div>
+        </div>
+      </div>
+      <div class="rahat-search-box" role="search">
+        <span class="rahat-search-icon" aria-hidden="true">⌕</span>
+        <input
+          id="menu-search"
+          class="rahat-search-input"
+          type="search"
+          placeholder="Search cakes, biscuits, mithai, samosa..."
+          aria-label="Search menu items"
+          autocomplete="off"
+        >
+        <button id="menu-search-clear" class="rahat-search-clear" type="button" aria-label="Clear search">×</button>
+      </div>
+    </section>
+
+    <div id="store-closed-banner" class="store-status-banner" style="display: none;" role="status"></div>
+
+    <section id="search-results-section" class="search-results-section" style="display: none;" aria-live="polite">
+      <div class="search-results-head">
+        <h2 id="search-results-title">Search Results</h2>
+        <button id="search-results-clear-btn" class="btn btn-secondary btn-sm" type="button">Back to Categories</button>
+      </div>
+      <div id="search-results-grid" class="menu-page-grid"></div>
+    </section>
+
+    <div id="menu-book-wrap" class="menu-book-wrap">
+      <div class="menu-book-controls">
+        <div class="menu-nav-row">
+          <div class="menu-nav-btns">
+            <button id="menu-prev" class="btn btn-secondary btn-sm" type="button" aria-label="Previous page">← Prev</button>
+            <button id="menu-next" class="btn btn-secondary btn-sm" type="button" aria-label="Next page">Next →</button>
+          </div>
+          <select id="menu-cat-jump" class="menu-cat-jump" aria-label="Jump to category"></select>
+        </div>
+        <div id="menu-tabs" class="menu-tabs" role="tablist" aria-label="Menu pages"></div>
+      </div>
+      <section id="menu-pages" class="menu-pages" aria-live="polite"></section>
+      <div id="menu-dots" class="menu-dots" aria-label="Menu pages"></div>
+    </div>
+  </main>
+
+  <footer class="rahat-footer">
+    <div><strong>Rahat Bakers &amp; Sweets</strong> · Serving Lahore with freshly baked goodness since 1950.</div>
+    <div>Prices may vary by weight or customization — tap <strong>Chat</strong> anytime to confirm.</div>
+  </footer>
+
+  <button id="mobile-cart-bar" class="mobile-cart-bar" type="button" aria-label="View your order">
+    <span id="mobile-cart-label">0 items</span>
+    <span>View Order · <span id="mobile-cart-total">Rs 0</span></span>
+  </button>
+
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
+  <aside id="cart-drawer" class="drawer" aria-label="Your order">
+    <div class="drawer-head">
+      <h2>Your Order</h2>
+      <button id="cart-close" class="btn btn-secondary btn-sm" type="button">Close</button>
+    </div>
+    <div class="drawer-body">
+      <div id="cart-items"></div>
+      <div id="checkout-fields" style="margin-top: 1.15rem; display: none;">
+        <div class="field">
+          <label for="customer-name">Name *</label>
+          <input id="customer-name" class="input" type="text" placeholder="Your name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="customer-contact">Phone Number *</label>
+          <input id="customer-contact" class="input" type="tel" placeholder="e.g. 0300-1234567" maxlength="100" required>
+        </div>
+        <div class="field">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.35rem;">
+            <label for="customer-address-select" style="margin:0;">Delivery Address *</label>
+            <button id="toggle-add-address" class="btn btn-secondary btn-sm" type="button" style="padding:0.2rem 0.55rem;font-size:0.76rem;">+ Add Address</button>
+          </div>
+          <div id="address-select-row" style="display:none;gap:0.4rem;align-items:center;">
+            <select id="customer-address-select" class="select" style="flex:1;"></select>
+            <button id="remove-address-btn" class="btn btn-danger btn-sm" type="button" title="Remove selected address" style="padding:0.52rem 0.65rem;">×</button>
+          </div>
+          <div id="new-address-row" style="display:flex;gap:0.4rem;margin-top:0.45rem;">
+            <input id="new-address-input" class="input" type="text" placeholder="House #, Street, Area, Landmark..." maxlength="300">
+            <button id="save-address-btn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap;">Save</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="order-notes">Delivery Notes</label>
+          <textarea id="order-notes" class="textarea" placeholder="Gate code, landmark, allergies, extra sauce..." maxlength="400"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <div class="summary-row">
+        <span>Total</span>
+        <span id="cart-total">Rs 0</span>
+      </div>
+      <button id="place-order-btn" class="btn" style="width: 100%;" type="button" disabled>Place Order</button>
+    </div>
+  </aside>
+
+  <aside id="chat-drawer" class="drawer" aria-label="Chat">
+    <div class="drawer-head">
+      <div>
+        <h2 id="chat-heading">Chat</h2>
+        <div id="chat-status" class="muted" style="font-size: 0.8rem;">Your orders &amp; messages with the kitchen</div>
+      </div>
+      <button id="chat-close" class="btn btn-secondary btn-sm" type="button">Close</button>
+    </div>
+    <div class="drawer-body" id="chat-body">
+      <form id="chat-profile-panel" class="chat-profile-panel" style="display: none;">
+        <h3>Before you start chatting</h3>
+        <p class="muted" style="margin: 0 0 0.9rem; font-size: 0.86rem;">Enter your name and phone number so the kitchen can reply to you.</p>
+        <div class="field">
+          <label for="chat-profile-name">Name *</label>
+          <input id="chat-profile-name" class="input" type="text" placeholder="Your name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="chat-profile-contact">Phone Number *</label>
+          <input id="chat-profile-contact" class="input" type="text" placeholder="e.g. 0300-1234567" maxlength="100" required>
+        </div>
+        <button id="chat-profile-save" class="btn" style="width: 100%;" type="submit">Continue to Chat</button>
+      </form>
+      <div id="chat-thread" class="chat-thread"></div>
+    </div>
+    <div class="drawer-foot">
+      <form id="chat-form" class="chat-compose">
+        <input id="chat-input" class="input" type="text" placeholder="Message the kitchen..." maxlength="600" autocomplete="off">
+        <button id="chat-send-btn" class="btn btn-sm" type="submit">Send</button>
+      </form>
+    </div>
+  </aside>
+
+  <div id="item-modal-backdrop" class="item-modal-backdrop"></div>
+  <section id="item-modal" class="item-modal" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+    <button id="item-modal-close" class="item-modal-close" type="button" aria-label="Close item details">×</button>
+    <div class="item-modal-scroll">
+      <div class="item-gallery-wrap">
+        <div id="item-gallery" class="item-gallery"></div>
+        <button id="item-gallery-prev" class="item-gallery-nav prev" type="button" aria-label="Previous image">‹</button>
+        <button id="item-gallery-next" class="item-gallery-nav next" type="button" aria-label="Next image">›</button>
+        <div id="item-gallery-dots" class="item-gallery-dots"></div>
+      </div>
+      <div class="item-modal-content">
+        <div class="item-modal-title-row">
+          <h2 id="item-modal-title" class="item-modal-title"></h2>
+          <span id="item-modal-price" class="item-modal-price"></span>
+        </div>
+        <p id="item-modal-desc" class="item-modal-desc"></p>
+        <div id="item-modal-options" class="item-modal-options" style="display: none;"></div>
+        <div id="item-modal-long-desc" class="item-modal-long-desc"></div>
+      </div>
+    </div>
+    <div id="item-modal-foot" class="item-modal-foot"></div>
+  </section>
+
+  <div id="edit-order-backdrop" class="item-modal-backdrop"></div>
+  <section id="edit-order-modal" class="item-modal" role="dialog" aria-modal="true" aria-labelledby="edit-order-title">
+    <div class="drawer-head">
+      <h2 id="edit-order-title" style="margin:0;font-size:1.15rem;">Edit Order</h2>
+      <button id="edit-order-close" class="btn btn-secondary btn-sm" type="button">Close</button>
+    </div>
+    <div class="drawer-body" style="max-height:60vh;overflow-y:auto;">
+      <div id="edit-order-items"></div>
+      <div class="field" style="margin-top:0.85rem;">
+        <label for="edit-order-add-select">Add Item from Menu</label>
+        <div style="display:flex;gap:0.45rem;align-items:center;">
+          <select id="edit-order-add-select" class="select" style="flex:1;"></select>
+          <button id="edit-order-add-btn" class="btn btn-secondary btn-sm" type="button" style="white-space:nowrap;">+ Add</button>
+        </div>
+      </div>
+      <div class="field" style="margin-top:0.9rem;">
+        <label for="edit-order-address">Delivery Address *</label>
+        <input id="edit-order-address" class="input" type="text" maxlength="300" required>
+      </div>
+      <div class="field">
+        <label for="edit-order-notes">Delivery Notes</label>
+        <textarea id="edit-order-notes" class="textarea" maxlength="400"></textarea>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <div class="summary-row">
+        <span>Updated Total</span>
+        <span id="edit-order-total">Rs 0</span>
+      </div>
+      <button id="edit-order-save" class="btn" style="width:100%;" type="button">Save Changes</button>
+    </div>
+  </section>
+
+  <script src="/app.js"></script>
+  <script>
+    const state = {
+      pages: [],
+      items: [],
+      cart: new Map(), // menu_item_id -> qty
+      currentPage: 0,
+      pageCount: 1,
+    };
+
+    const els = {
+      pages: document.getElementById("menu-pages"),
+      tabs: document.getElementById("menu-tabs"),
+      dots: document.getElementById("menu-dots"),
+      prevBtn: document.getElementById("menu-prev"),
+      nextBtn: document.getElementById("menu-next"),
+      catJump: document.getElementById("menu-cat-jump"),
+      menuBookWrap: document.getElementById("menu-book-wrap"),
+      searchInput: document.getElementById("menu-search"),
+      searchClear: document.getElementById("menu-search-clear"),
+      searchSection: document.getElementById("search-results-section"),
+      searchTitle: document.getElementById("search-results-title"),
+      searchGrid: document.getElementById("search-results-grid"),
+      searchClearBtn: document.getElementById("search-results-clear-btn"),
+      statItems: document.getElementById("stat-items"),
+      statCats: document.getElementById("stat-cats"),
+      cartCount: document.getElementById("cart-count"),
+      cartTotal: document.getElementById("cart-total"),
+      mobileBar: document.getElementById("mobile-cart-bar"),
+      mobileLabel: document.getElementById("mobile-cart-label"),
+      mobileTotal: document.getElementById("mobile-cart-total"),
+      cartItems: document.getElementById("cart-items"),
+      checkoutFields: document.getElementById("checkout-fields"),
+      placeBtn: document.getElementById("place-order-btn"),
+      drawer: document.getElementById("cart-drawer"),
+      chatDrawer: document.getElementById("chat-drawer"),
+      chatHeading: document.getElementById("chat-heading"),
+      chatStatus: document.getElementById("chat-status"),
+      chatProfilePanel: document.getElementById("chat-profile-panel"),
+      chatProfileName: document.getElementById("chat-profile-name"),
+      chatProfileContact: document.getElementById("chat-profile-contact"),
+      chatProfileSave: document.getElementById("chat-profile-save"),
+      chatThread: document.getElementById("chat-thread"),
+      chatBody: document.getElementById("chat-body"),
+      chatForm: document.getElementById("chat-form"),
+      chatInput: document.getElementById("chat-input"),
+      chatSendBtn: document.getElementById("chat-send-btn"),
+      backdrop: document.getElementById("drawer-backdrop"),
+      storeBanner: document.getElementById("store-closed-banner"),
+      itemModal: document.getElementById("item-modal"),
+      itemModalBackdrop: document.getElementById("item-modal-backdrop"),
+      itemModalClose: document.getElementById("item-modal-close"),
+      itemGallery: document.getElementById("item-gallery"),
+      itemGalleryPrev: document.getElementById("item-gallery-prev"),
+      itemGalleryNext: document.getElementById("item-gallery-next"),
+      itemGalleryDots: document.getElementById("item-gallery-dots"),
+      itemModalTitle: document.getElementById("item-modal-title"),
+      itemModalPrice: document.getElementById("item-modal-price"),
+      itemModalDesc: document.getElementById("item-modal-desc"),
+      itemModalOptions: document.getElementById("item-modal-options"),
+      itemModalLongDesc: document.getElementById("item-modal-long-desc"),
+      itemModalFoot: document.getElementById("item-modal-foot"),
+      name: document.getElementById("customer-name"),
+      contact: document.getElementById("customer-contact"),
+      addressSelectRow: document.getElementById("address-select-row"),
+      addressSelect: document.getElementById("customer-address-select"),
+      removeAddressBtn: document.getElementById("remove-address-btn"),
+      toggleAddAddress: document.getElementById("toggle-add-address"),
+      newAddressRow: document.getElementById("new-address-row"),
+      newAddressInput: document.getElementById("new-address-input"),
+      saveAddressBtn: document.getElementById("save-address-btn"),
+      notes: document.getElementById("order-notes"),
+    };
+
+    const COOKIE_NAME = "hearth_customer_name";
+    const COOKIE_CONTACT = "hearth_customer_contact";
+    const COOKIE_ADDRESS = "hearth_customer_address";
+    let storeAcceptingOrders = true;
+    let storeClosedReason = "";
+    let savedAddresses = [];
+    let showNewAddressForm = true;
+    let chatPollTimer = null;
+    let lastChatSignature = "";
+    let lastChatOrders = [];
+    let editingOrderId = null;
+    let editingOrderItems = [];
+    let chatUserOrderCount = 0;
+    let chatProfileReady = false;
+
+    function readSaved(key) {
+      const fromCookie = App.getCookie(key);
+      if (fromCookie) return fromCookie;
+      try {
+        return localStorage.getItem(key) || "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function writeSaved(key, value) {
+      App.setCookie(key, value);
+      try {
+        if (value) {
+          localStorage.setItem(key, value);
+        } else {
+          localStorage.removeItem(key);
+        }
+      } catch (_) {}
+    }
+
+    // Prefill customer name & phone from cookies / localStorage
+    els.name.value = readSaved(COOKIE_NAME);
+    els.contact.value = readSaved(COOKIE_CONTACT);
+    els.name.addEventListener("input", () => writeSaved(COOKIE_NAME, els.name.value.trim()));
+    els.contact.addEventListener("input", () => writeSaved(COOKIE_CONTACT, els.contact.value.trim()));
+
+    function renderAddressControls(preferred = "") {
+      const hasSaved = savedAddresses.length > 0;
+      els.addressSelectRow.style.display = hasSaved ? "flex" : "none";
+      els.toggleAddAddress.style.display = hasSaved ? "inline-flex" : "none";
+      if (!hasSaved) {
+        showNewAddressForm = true;
+      }
+      if (hasSaved) {
+        const lastSaved = preferred || els.addressSelect.value || readSaved(COOKIE_ADDRESS);
+        els.addressSelect.innerHTML = savedAddresses
+          .map((addr, i) => `<option value="${App.esc(addr)}">${App.esc(addr)}</option>`)
+          .join("");
+        if (lastSaved && savedAddresses.includes(lastSaved)) {
+          els.addressSelect.value = lastSaved;
+        } else {
+          els.addressSelect.value = savedAddresses[savedAddresses.length - 1];
+        }
+        writeSaved(COOKIE_ADDRESS, els.addressSelect.value);
+      }
+      els.newAddressRow.style.display = showNewAddressForm ? "flex" : "none";
+    }
+
+    els.addressSelect.addEventListener("change", () => {
+      writeSaved(COOKIE_ADDRESS, els.addressSelect.value);
+    });
+
+    els.toggleAddAddress.addEventListener("click", () => {
+      showNewAddressForm = !showNewAddressForm;
+    renderAddressControls();
+      if (showNewAddressForm) els.newAddressInput.focus();
+    });
+
+    async function saveNewAddress() {
+      const addr = els.newAddressInput.value.trim();
+      if (!addr) {
+        els.newAddressInput.focus();
+        App.toast("Please enter a delivery address.");
+        return;
+      }
+      els.saveAddressBtn.disabled = true;
+      try {
+        const res = await App.api("/api/addresses", {
+          method: "POST",
+          body: JSON.stringify({ address: addr }),
+        });
+        savedAddresses = res.addresses || [];
+        els.newAddressInput.value = "";
+        showNewAddressForm = false;
+        renderAddressControls(addr);
+        App.toast("Address saved.");
+      } catch (err) {
+        App.toast(err.message);
+      } finally {
+        els.saveAddressBtn.disabled = false;
+      }
+    }
+
+    els.saveAddressBtn.addEventListener("click", saveNewAddress);
+    els.newAddressInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveNewAddress();
+      }
+    });
+
+    els.removeAddressBtn.addEventListener("click", async () => {
+      const idx = els.addressSelect.selectedIndex;
+      if (idx < 0 || idx >= savedAddresses.length) return;
+      try {
+        const res = await App.api(`/api/addresses/${idx}`, { method: "DELETE" });
+        savedAddresses = res.addresses || [];
+    renderAddressControls();
+        App.toast("Address removed.");
+      } catch (err) {
+        App.toast(err.message);
+      }
+    });
+
+    async function loadStoreStatus() {
+      try {
+        const data = await App.api("/api/store-status");
+        storeAcceptingOrders = Boolean(data.accepting_orders);
+        storeClosedReason = data.reason || "";
+        if (!storeAcceptingOrders) {
+          els.storeBanner.textContent = storeClosedReason || "We are not accepting orders right now.";
+          els.storeBanner.style.display = "block";
+          els.storeBanner.className = `store-status-banner ${data.effective_status === "paused" ? "paused" : "closed"}`;
+        } else {
+          els.storeBanner.style.display = "none";
+        }
+        renderCart();
+      } catch (_) {}
+    }
+
+    function setDrawer(open) {
+      if (open) {
+        setChatDrawer(false);
+        loadStoreStatus();
+      }
+      els.drawer.classList.toggle("open", open);
+      els.backdrop.classList.toggle("open", open);
+    }
+
+    function setChatDrawer(open) {
+      if (open) {
+        els.drawer.classList.remove("open");
+        loadClientChat(false, true);
+        clearInterval(chatPollTimer);
+        chatPollTimer = setInterval(() => loadClientChat(true, false), 4000);
+      } else {
+        clearInterval(chatPollTimer);
+        chatPollTimer = null;
+      }
+      els.chatDrawer.classList.toggle("open", open);
+      els.backdrop.classList.toggle("open", open);
+    }
+
+    document.getElementById("cart-open").addEventListener("click", () => setDrawer(true));
+    document.getElementById("cart-close").addEventListener("click", () => setDrawer(false));
+    document.getElementById("chat-open").addEventListener("click", () => setChatDrawer(true));
+    document.getElementById("chat-close").addEventListener("click", () => setChatDrawer(false));
+    els.backdrop.addEventListener("click", () => {
+      setDrawer(false);
+      setChatDrawer(false);
+    });
+
+    async function loadMenu() {
+      try {
+        const data = await App.api("/api/pages");
+        state.pages = (data.pages || []).filter((p) => (p.items || []).length > 0);
+        if (state.pages.length === 0) {
+          state.pages = data.pages || [];
+        }
+        state.items = [];
+        for (const p of state.pages) {
+          for (const it of (p.items || [])) {
+            it._category = p.title;
+            state.items.push(it);
+            knownItems.set(it.id, it);
+          }
+        }
+        if (els.statItems) els.statItems.textContent = `${state.items.length} Items`;
+        if (els.statCats) els.statCats.textContent = `${state.pages.length} Categories`;
+        if (els.catJump) {
+          els.catJump.innerHTML = state.pages
+            .map((p, i) => `<option value="${i}">${App.esc(p.title)} (${(p.items || []).length})</option>`)
+            .join("");
+        }
+        renderMenu();
+      } catch (err) {
+        els.pages.innerHTML = `<div class="empty-state" style="flex: 0 0 100%;">${App.esc(err.message)}</div>`;
+      }
+    }
+
+    function applySearch() {
+      const q = (els.searchInput ? els.searchInput.value : "").trim().toLowerCase();
+      if (els.searchClear) els.searchClear.style.display = q ? "flex" : "none";
+      if (!q) {
+        if (els.searchSection) els.searchSection.style.display = "none";
+        if (els.menuBookWrap) els.menuBookWrap.style.display = "";
+        return;
+      }
+      const matches = state.items.filter((it) => {
+        const hay = `${it.title || ""} ${it.description || ""} ${it._category || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+      if (els.menuBookWrap) els.menuBookWrap.style.display = "none";
+      if (els.searchSection) els.searchSection.style.display = "block";
+      if (els.searchTitle) {
+        els.searchTitle.textContent = `${matches.length} result${matches.length === 1 ? "" : "s"} for "${els.searchInput.value.trim()}"`;
+      }
+      if (els.searchGrid) {
+        els.searchGrid.innerHTML = matches.length > 0
+          ? matches.slice(0, 120).map((it) => renderDishCard(it, true)).join("")
+          : `<div class="empty-state" style="grid-column: 1 / -1;">No matching items found. Try another keyword like "cake", "biscuit", "samosa", or "mithai".</div>`;
+      }
+    }
+
+    if (els.searchInput) {
+      els.searchInput.addEventListener("input", applySearch);
+    }
+    const clearSearch = () => {
+      if (els.searchInput) {
+        els.searchInput.value = "";
+        applySearch();
+        els.searchInput.focus();
+      }
+    };
+    if (els.searchClear) els.searchClear.addEventListener("click", clearSearch);
+    if (els.searchClearBtn) els.searchClearBtn.addEventListener("click", clearSearch);
+    if (els.catJump) {
+      els.catJump.addEventListener("change", () => {
+        goToPage(Number(els.catJump.value) || 0);
+      });
+    }
+
+    function goToPage(index) {
+      const clamped = Math.max(0, Math.min(state.pageCount - 1, index));
+      state.currentPage = clamped;
+      els.pages.scrollTo({ left: clamped * els.pages.clientWidth, behavior: "smooth" });
+      updateIndicator();
+    }
+
+    function updateIndicator() {
+      if (state.pages.length === 0) {
+        els.tabs.innerHTML = "";
+        els.dots.innerHTML = "";
+        els.prevBtn.disabled = true;
+        els.nextBtn.disabled = true;
+        return;
+      }
+      const w = els.pages.clientWidth || 1;
+      const idx = Math.max(0, Math.min(state.pageCount - 1, Math.round(els.pages.scrollLeft / w)));
+      state.currentPage = idx;
+      els.prevBtn.disabled = idx === 0;
+      els.nextBtn.disabled = idx >= state.pageCount - 1;
+      if (els.catJump && Number(els.catJump.value) !== idx) {
+        els.catJump.value = String(idx);
+      }
+      els.tabs.querySelectorAll(".menu-tab").forEach((tab, i) => {
+        const active = i === idx;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        if (active && typeof tab.scrollIntoView === "function") {
+          tab.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        }
+      });
+      els.dots.querySelectorAll(".menu-dot").forEach((dot, i) => {
+        dot.classList.toggle("active", i === idx);
+      });
+    }
+
+    els.pages.addEventListener("scroll", () => updateIndicator(), { passive: true });
+    els.prevBtn.addEventListener("click", () => goToPage(state.currentPage - 1));
+    els.nextBtn.addEventListener("click", () => goToPage(state.currentPage + 1));
+
+    const selectedOptions = new Map(); // menu_item_id -> option label
+
+    function getSelectedOption(item) {
+      const opts = Array.isArray(item.options) ? item.options : [];
+      if (opts.length === 0) return null;
+      const saved = selectedOptions.get(item.id);
+      const found = opts.find((o) => o.label === saved);
+      if (found) return found;
+      selectedOptions.set(item.id, opts[0].label);
+      return opts[0];
+    }
+
+    function cartKey(id, optionLabel) {
+      return optionLabel ? `${id}::${optionLabel}` : String(id);
+    }
+
+    function parseCartKey(key) {
+      const str = String(key);
+      const idx = str.indexOf("::");
+      if (idx === -1) return { id: Number(str), option: "" };
+      return { id: Number(str.slice(0, idx)), option: str.slice(idx + 2) };
+    }
+
+    function selectItemOption(id, label) {
+      selectedOptions.set(id, label);
+      renderMenu();
+      if (activeModalItemId === id) {
+        const item = knownItems.get(id) || state.items.find((i) => i.id === id);
+        if (item) {
+          const opt = getSelectedOption(item);
+          els.itemModalPrice.textContent = App.money(opt ? opt.price : item.price);
+          renderModalOptions(item);
+          renderItemModalFooter();
+        }
+      }
+    }
+
+    function renderModalOptions(item) {
+      const opts = Array.isArray(item.options) ? item.options : [];
+      if (opts.length === 0) {
+        els.itemModalOptions.style.display = "none";
+        els.itemModalOptions.innerHTML = "";
+        return;
+      }
+      const chosen = getSelectedOption(item);
+      els.itemModalOptions.style.display = "flex";
+      els.itemModalOptions.innerHTML = `
+        <div class="item-modal-options-label">Choose an option</div>
+        ${opts.map((opt) => {
+          const checked = chosen && chosen.label === opt.label;
+          return `
+            <label class="option-row ${checked ? "active" : ""}">
+              <span class="option-row-left">
+                <input type="radio" name="modal-opt-${item.id}" value="${App.esc(opt.label)}" ${checked ? "checked" : ""} onchange="selectItemOption(${item.id}, this.value)">
+                <span>${App.esc(opt.label)}</span>
+              </span>
+              <strong class="option-row-price">${App.money(opt.price)}</strong>
+            </label>
+          `;
+        }).join("")}
+      `;
+    }
+
+    function renderDishCard(item, showCategory = false) {
+      const opts = Array.isArray(item.options) ? item.options : [];
+      const chosen = getSelectedOption(item);
+      const displayPrice = chosen ? chosen.price : item.price;
+      const key = cartKey(item.id, chosen ? chosen.label : "");
+      const qty = state.cart.get(key) || 0;
+      const isAvail = item.available !== false;
+      const imgs = Array.isArray(item.images) && item.images.length
+        ? item.images
+        : (item.image_url ? [item.image_url] : []);
+      const img = imgs[0] ? App.esc(imgs[0]) : App.fallbackImage();
+      const priceHtml = Number(displayPrice || 0) > 0
+        ? `<span class="dish-price">${App.money(displayPrice)}</span>`
+        : `<span class="dish-price-request">Ask price</span>`;
+      const optionsHtml = opts.length > 0
+        ? `<div class="dish-options" onclick="event.stopPropagation()">
+             ${opts.map((opt) => {
+               const checked = chosen && chosen.label === opt.label;
+               return `
+                 <label class="dish-option-pill ${checked ? "active" : ""}">
+                   <input type="radio" name="card-opt-${item.id}" value="${App.esc(opt.label)}" ${checked ? "checked" : ""} onchange="selectItemOption(${item.id}, this.value)">
+                   <span>${App.esc(opt.label)}</span>
+                 </label>
+               `;
+             }).join("")}
+           </div>`
+        : "";
+      const optArg = chosen ? JSON.stringify(chosen.label).replace(/"/g, "&quot;") : "''";
+      return `
+        <article class="card dish-card-clickable ${isAvail ? "" : "dish-sold-out"}" onclick="openItemModal(${item.id})">
+          <div class="dish-img-wrap">
+            <img class="dish-img" src="${img}" alt="${App.esc(item.title)}" loading="lazy" decoding="async" onerror="this.src=App.fallbackImage()">
+            ${showCategory && item._category ? `<span class="dish-cat-badge">${App.esc(item._category)}</span>` : ""}
+            ${!isAvail ? `<span class="dish-sold-out-badge">Sold Out</span>` : ""}
+            ${imgs.length > 1 ? `<span class="dish-photo-badge">${imgs.length} photos</span>` : ""}
+          </div>
+          <div class="dish-body">
+            <div class="dish-head">
+              <h2 class="dish-title">${App.esc(item.title)}</h2>
+              ${priceHtml}
+            </div>
+            <p class="dish-desc">${App.esc(item.description || "Freshly prepared by Rahat Bakers.")}</p>
+            ${optionsHtml}
+            <div class="dish-actions" onclick="event.stopPropagation()">
+              ${!isAvail
+                ? `<button class="btn btn-secondary btn-sm" type="button" disabled>Sold Out</button>`
+                : (qty > 0
+                  ? `<div class="qty-control">
+                       <button type="button" onclick="updateQty(${item.id}, -1, ${optArg})" aria-label="Remove one">−</button>
+                       <span>${qty}</span>
+                       <button type="button" onclick="updateQty(${item.id}, 1, ${optArg})" aria-label="Add one">+</button>
+                     </div>
+                     <span class="muted" style="font-size:0.84rem;font-weight:600;">${Number(displayPrice || 0) > 0 ? App.money(displayPrice * qty) : "Added"}</span>`
+                  : `<button class="btn btn-sm" type="button" onclick="updateQty(${item.id}, 1, ${optArg})">Add to order</button>`
+                )
+              }
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    let activeModalItemId = null;
+    let activeGalleryCount = 0;
+
+    function getItemImages(item) {
+      if (Array.isArray(item.images) && item.images.length > 0) return item.images;
+      return item.image_url ? [item.image_url] : [];
+    }
+
+    function updateGalleryIndicator() {
+      if (activeGalleryCount <= 1) {
+        els.itemGalleryPrev.style.display = "none";
+        els.itemGalleryNext.style.display = "none";
+        els.itemGalleryDots.innerHTML = "";
+        return;
+      }
+      const w = els.itemGallery.clientWidth || 1;
+      const idx = Math.max(0, Math.min(activeGalleryCount - 1, Math.round(els.itemGallery.scrollLeft / w)));
+      els.itemGalleryPrev.style.display = "flex";
+      els.itemGalleryNext.style.display = "flex";
+      els.itemGalleryPrev.disabled = idx === 0;
+      els.itemGalleryNext.disabled = idx >= activeGalleryCount - 1;
+      els.itemGalleryDots.querySelectorAll(".item-gallery-dot").forEach((dot, i) => {
+        dot.classList.toggle("active", i === idx);
+      });
+    }
+
+    function goToGallerySlide(index) {
+      const clamped = Math.max(0, Math.min(activeGalleryCount - 1, index));
+      els.itemGallery.scrollTo({ left: clamped * els.itemGallery.clientWidth, behavior: "smooth" });
+    }
+
+    function renderItemModalFooter() {
+      if (activeModalItemId === null) return;
+      const item = knownItems.get(activeModalItemId) || state.items.find((i) => i.id === activeModalItemId);
+      if (!item) return;
+      if (item.available === false) {
+        els.itemModalFoot.innerHTML = `
+          <button class="btn btn-secondary" style="width:100%;" type="button" disabled>Currently Sold Out</button>
+        `;
+        return;
+      }
+      const chosen = getSelectedOption(item);
+      const displayPrice = chosen ? chosen.price : item.price;
+      const optArg = chosen ? JSON.stringify(chosen.label).replace(/"/g, "&quot;") : "''";
+      const qty = state.cart.get(cartKey(item.id, chosen ? chosen.label : "")) || 0;
+      if (qty > 0) {
+        const totalLabel = Number(displayPrice || 0) > 0 ? ` · ${App.money(displayPrice * qty)}` : "";
+        els.itemModalFoot.innerHTML = `
+          <div class="qty-control">
+            <button type="button" onclick="updateQty(${item.id}, -1, ${optArg})" aria-label="Remove one">−</button>
+            <span>${qty}</span>
+            <button type="button" onclick="updateQty(${item.id}, 1, ${optArg})" aria-label="Add one">+</button>
+          </div>
+          <button class="btn" style="flex:1;" type="button" onclick="closeItemModal(); setDrawer(true);">View Order${totalLabel}</button>
+        `;
+      } else {
+        const priceSuffix = Number(displayPrice || 0) > 0 ? ` · ${App.money(displayPrice)}` : "";
+        els.itemModalFoot.innerHTML = `
+          <button class="btn" style="width:100%;" type="button" onclick="updateQty(${item.id}, 1, ${optArg})">Add to order${priceSuffix}</button>
+        `;
+      }
+    }
+
+    function openItemModal(id) {
+      const item = knownItems.get(id) || state.items.find((i) => i.id === id);
+      if (!item) return;
+      setDrawer(false);
+      setChatDrawer(false);
+      activeModalItemId = item.id;
+      const imgs = getItemImages(item);
+      activeGalleryCount = imgs.length;
+
+      if (imgs.length > 0) {
+        els.itemGallery.innerHTML = imgs.map((src, i) => `
+          <div class="item-gallery-slide">
+            <img src="${App.esc(src)}" alt="${App.esc(item.title)} (${i + 1})" onerror="this.src=App.fallbackImage()">
+          </div>
+        `).join("");
+        els.itemGalleryDots.innerHTML = imgs.length > 1
+          ? imgs.map((_, i) => `<button type="button" class="item-gallery-dot ${i === 0 ? "active" : ""}" aria-label="Photo ${i + 1}" onclick="goToGallerySlide(${i})"></button>`).join("")
+          : "";
+      } else {
+        els.itemGallery.innerHTML = `
+          <div class="item-gallery-slide">
+            <img src="${App.fallbackImage()}" alt="${App.esc(item.title)}">
+          </div>
+        `;
+        els.itemGalleryDots.innerHTML = "";
+      }
+
+      const chosen = getSelectedOption(item);
+      els.itemModalTitle.textContent = item.title || "";
+      els.itemModalPrice.textContent = App.priceLabel(chosen ? chosen.price : item.price);
+      els.itemModalDesc.textContent = item.description || "";
+      els.itemModalDesc.style.display = item.description ? "block" : "none";
+      renderModalOptions(item);
+      if (item.long_description) {
+        els.itemModalLongDesc.textContent = item.long_description;
+        els.itemModalLongDesc.style.display = "block";
+      } else {
+        els.itemModalLongDesc.textContent = "";
+        els.itemModalLongDesc.style.display = "none";
+      }
+
+      renderItemModalFooter();
+      els.itemGallery.scrollLeft = 0;
+      els.itemModal.classList.add("open");
+      els.itemModalBackdrop.classList.add("open");
+      requestAnimationFrame(updateGalleryIndicator);
+    }
+
+    function closeItemModal() {
+      activeModalItemId = null;
+      els.itemModal.classList.remove("open");
+      els.itemModalBackdrop.classList.remove("open");
+    }
+
+    els.itemModalClose.addEventListener("click", closeItemModal);
+    els.itemModalBackdrop.addEventListener("click", closeItemModal);
+    els.itemGallery.addEventListener("scroll", () => updateGalleryIndicator(), { passive: true });
+    els.itemGalleryPrev.addEventListener("click", () => {
+      const w = els.itemGallery.clientWidth || 1;
+      goToGallerySlide(Math.round(els.itemGallery.scrollLeft / w) - 1);
+    });
+    els.itemGalleryNext.addEventListener("click", () => {
+      const w = els.itemGallery.clientWidth || 1;
+      goToGallerySlide(Math.round(els.itemGallery.scrollLeft / w) + 1);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && activeModalItemId !== null) closeItemModal();
+    });
+
+    function renderMenu() {
+      if (state.pages.length === 0 || state.items.length === 0) {
+        els.pages.innerHTML = `<div class="empty-state" style="flex: 0 0 100%;">No menu items available yet. Please check back shortly.</div>`;
+        els.tabs.innerHTML = "";
+        state.pageCount = 1;
+        updateIndicator();
+        return;
+      }
+
+      const prevScrollLeft = els.pages.scrollLeft;
+      const prevPageScrollTops = Array.from(els.pages.querySelectorAll(".menu-page")).map((el) => el.scrollTop);
+      const prevWindowY = window.scrollY;
+
+      state.pageCount = state.pages.length;
+
+      els.tabs.innerHTML = state.pages
+        .map((page, i) => `
+          <button
+            type="button"
+            role="tab"
+            class="menu-tab ${i === state.currentPage ? "active" : ""}"
+            aria-selected="${i === state.currentPage ? "true" : "false"}"
+            onclick="goToPage(${i})"
+          >${App.esc(page.title)}<span class="menu-tab-count">${(page.items || []).length}</span></button>
+        `)
+        .join("");
+
+      els.pages.innerHTML = state.pages
+        .map((page) => {
+          const items = page.items || [];
+          const gridHtml = items.length > 0
+            ? `<div class="menu-page-grid">${items.map((it) => renderDishCard(it, false)).join("")}</div>`
+            : `<div class="empty-state">No items on this page yet.</div>`;
+          return `
+            <div class="menu-page">
+              <h2 class="menu-page-title">${App.esc(page.title)} <span class="muted" style="font-size:0.88rem;font-weight:500;">(${items.length})</span></h2>
+              ${gridHtml}
+            </div>
+          `;
+        })
+        .join("");
+
+      els.dots.innerHTML = state.pages.length > 1
+        ? state.pages.map((p, i) => `<button type="button" class="menu-dot ${i === state.currentPage ? "active" : ""}" aria-label="Go to ${App.esc(p.title)}" onclick="goToPage(${i})"></button>`).join("")
+        : "";
+
+      if (prevScrollLeft > 0) {
+        els.pages.scrollLeft = prevScrollLeft;
+      }
+      els.pages.querySelectorAll(".menu-page").forEach((el, i) => {
+        if (prevPageScrollTops[i]) el.scrollTop = prevPageScrollTops[i];
+      });
+      if (window.scrollY !== prevWindowY) {
+        window.scrollTo(0, prevWindowY);
+      }
+
+      updateIndicator();
+    }
+
+    // Keep item metadata accessible for cart display even while searching
+    const knownItems = new Map();
+
+    function updateQty(id, delta, optionLabel = "") {
+      const found = state.items.find((i) => i.id === id);
+      if (found) knownItems.set(id, found);
+      const item = found || knownItems.get(id);
+      let opt = optionLabel;
+      if (!opt && item && Array.isArray(item.options) && item.options.length > 0) {
+        const sel = getSelectedOption(item);
+        opt = sel ? sel.label : "";
+      }
+      const key = cartKey(id, opt);
+      const next = (state.cart.get(key) || 0) + delta;
+      if (next <= 0) {
+        state.cart.delete(key);
+      } else {
+        state.cart.set(key, Math.min(next, 99));
+      }
+      renderMenu();
+      applySearch();
+      renderCart();
+      renderItemModalFooter();
+    }
+
+    function renderCart() {
+      let count = 0;
+      let total = 0;
+      const rows = [];
+
+      for (const [key, qty] of state.cart.entries()) {
+        const { id, option } = parseCartKey(key);
+        const item = knownItems.get(id) || state.items.find((i) => i.id === id);
+        if (!item) continue;
+        const optObj = option && Array.isArray(item.options)
+          ? item.options.find((o) => o.label === option)
+          : null;
+        const unitPrice = optObj ? optObj.price : item.price;
+        const displayTitle = option ? `${item.title} (${option})` : item.title;
+        const optArg = option ? JSON.stringify(option).replace(/"/g, "&quot;") : "''";
+        count += qty;
+        const line = unitPrice * qty;
+        total += line;
+        rows.push(`
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <strong>${App.esc(displayTitle)}</strong>
+              <span>${Number(unitPrice || 0) > 0 ? `${App.money(unitPrice)} each · ${App.money(line)}` : "Price confirmed via chat"}</span>
+            </div>
+            <div class="qty-control">
+              <button type="button" onclick="updateQty(${id}, -1, ${optArg})">−</button>
+              <span>${qty}</span>
+              <button type="button" onclick="updateQty(${id}, 1, ${optArg})">+</button>
+            </div>
+          </div>
+        `);
+      }
+
+      els.cartCount.textContent = String(count);
+      els.cartTotal.textContent = App.money(total);
+      els.mobileLabel.textContent = `${count} item${count === 1 ? "" : "s"}`;
+      els.mobileTotal.textContent = App.money(total);
+      els.mobileBar.classList.toggle("visible", count > 0);
+
+      if (rows.length === 0) {
+        els.cartItems.innerHTML = `<div class="empty-state">Your bag is empty.</div>`;
+        els.checkoutFields.style.display = "none";
+        els.placeBtn.disabled = true;
+      } else {
+        els.cartItems.innerHTML = rows.join("");
+        els.checkoutFields.style.display = "block";
+        els.placeBtn.disabled = !storeAcceptingOrders;
+        els.placeBtn.textContent = storeAcceptingOrders ? "Place Order" : "Not Accepting Orders";
+      }
+    }
+
+    els.mobileBar.addEventListener("click", () => setDrawer(true));
+
+    function setChatProfileGate(showGate) {
+      chatProfileReady = !showGate;
+      els.chatProfilePanel.style.display = showGate ? "block" : "none";
+      els.chatThread.style.display = showGate ? "none" : "flex";
+      els.chatInput.disabled = showGate;
+      els.chatSendBtn.disabled = showGate;
+      if (showGate) {
+        if (!els.chatProfileName.value.trim()) els.chatProfileName.value = els.name.value.trim();
+        if (!els.chatProfileContact.value.trim()) els.chatProfileContact.value = els.contact.value.trim();
+      }
+    }
+
+    async function loadClientChat(silent = false, forceScroll = false) {
+      try {
+        const data = await App.api("/api/chat");
+        const u = data.user || {};
+        const orders = data.orders || [];
+        const msgs = data.messages || [];
+        lastChatOrders = orders;
+        chatUserOrderCount = orders.length;
+
+        // Hydrate saved name, phone & addresses from the server-side user profile
+        if (!els.name.value.trim() && document.activeElement !== els.name && u.name) {
+          els.name.value = u.name;
+          writeSaved(COOKIE_NAME, u.name);
+        }
+        if (!els.contact.value.trim() && document.activeElement !== els.contact && u.contact) {
+          els.contact.value = u.contact;
+          writeSaved(COOKIE_CONTACT, u.contact);
+        }
+        if (Array.isArray(u.addresses)) {
+          const prevCount = savedAddresses.length;
+          savedAddresses = u.addresses;
+          if (savedAddresses.length > 0 && prevCount === 0) {
+            showNewAddressForm = false;
+          }
+          if (document.activeElement !== els.newAddressInput) {
+    renderAddressControls();
+          }
+        }
+
+        const hasName = Boolean((u.name || els.name.value).trim());
+        const hasPhone = Boolean((u.contact || els.contact.value).trim());
+        const needsProfile = orders.length === 0 && msgs.length === 0 && !(hasName && hasPhone);
+        setChatProfileGate(needsProfile);
+
+        const sig = JSON.stringify([
+          orders.map((o) => [o.id, o.status, o.total, o.editable, Math.ceil((o.seconds_left || 0) / 60), (o.items || []).map((it) => [it.menu_item_id, it.quantity])]),
+          msgs.map((m) => m.id),
+        ]);
+        els.chatHeading.textContent = "Chat";
+        els.chatStatus.textContent = needsProfile
+          ? "Add your details to start chatting"
+          : (orders.length
+            ? `${orders.length} order${orders.length === 1 ? "" : "s"} · ${msgs.length} message${msgs.length === 1 ? "" : "s"}`
+            : "Your orders & messages with the kitchen");
+        if (sig !== lastChatSignature || forceScroll) {
+          const changed = sig !== lastChatSignature;
+          lastChatSignature = sig;
+          els.chatThread.innerHTML = App.renderChatTimeline({
+            orders,
+            messages: msgs,
+            viewer: "client",
+          });
+          if (!needsProfile && (changed || forceScroll)) {
+            els.chatBody.scrollTop = els.chatBody.scrollHeight;
+          }
+        }
+      } catch (err) {
+        if (!silent) {
+          els.chatThread.innerHTML = `<div class="empty-state">${App.esc(err.message)}</div>`;
+        }
+      }
+    }
+
+    els.chatProfilePanel.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = els.chatProfileName.value.trim();
+      const contact = els.chatProfileContact.value.trim();
+      if (!name) {
+        els.chatProfileName.focus();
+        App.toast("Please enter your name.");
+        return;
+      }
+      if (!contact) {
+        els.chatProfileContact.focus();
+        App.toast("Please enter your phone number.");
+        return;
+      }
+      els.chatProfileSave.disabled = true;
+      try {
+        await App.api("/api/chat/profile", {
+          method: "POST",
+          body: JSON.stringify({
+            customer_name: name,
+            customer_contact: contact,
+          }),
+        });
+        els.name.value = name;
+        els.contact.value = contact;
+        writeSaved(COOKIE_NAME, name);
+        writeSaved(COOKIE_CONTACT, contact);
+        setChatProfileGate(false);
+        await loadClientChat(false, true);
+        els.chatInput.focus();
+      } catch (err) {
+        App.toast(err.message);
+      } finally {
+        els.chatProfileSave.disabled = false;
+      }
+    });
+
+    els.chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!chatProfileReady && chatUserOrderCount === 0 && !(els.name.value.trim() && els.contact.value.trim())) {
+        setChatProfileGate(true);
+        els.chatProfileName.focus();
+        return;
+      }
+      const text = els.chatInput.value.trim();
+      if (!text) return;
+      els.chatInput.value = "";
+      try {
+        await App.api("/api/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            message: text,
+            customer_name: els.name.value.trim(),
+            customer_contact: els.contact.value.trim(),
+          }),
+        });
+        await loadClientChat(false, true);
+      } catch (err) {
+        App.toast(err.message);
+      }
+    });
+
+    els.placeBtn.addEventListener("click", async () => {
+      const customerName = els.name.value.trim();
+      const customerContact = els.contact.value.trim();
+      const typedAddress = els.newAddressInput.value.trim();
+      const selectedAddress = savedAddresses.length > 0 ? els.addressSelect.value.trim() : "";
+      const deliveryAddress = (showNewAddressForm && typedAddress) ? typedAddress : (selectedAddress || typedAddress);
+
+      if (!customerName) {
+        els.name.focus();
+        App.toast("Please enter your name.");
+        return;
+      }
+      if (!customerContact) {
+        els.contact.focus();
+        App.toast("Please enter your phone number.");
+        return;
+      }
+      if (!deliveryAddress) {
+        showNewAddressForm = true;
+    renderAddressControls();
+        els.newAddressInput.focus();
+        App.toast("Please add or select a delivery address.");
+        return;
+      }
+      if (state.cart.size === 0) return;
+
+      const items = Array.from(state.cart.entries()).map(([key, quantity]) => {
+        const { id, option } = parseCartKey(key);
+        const entry = { menu_item_id: id, quantity };
+        if (option) entry.option = option;
+        return entry;
+      });
+
+      els.placeBtn.disabled = true;
+      els.placeBtn.textContent = "Placing order...";
+      try {
+        const res = await App.api("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            customer_name: customerName,
+            customer_contact: customerContact,
+            delivery_address: deliveryAddress,
+            notes: els.notes.value.trim(),
+            items,
+          }),
+        });
+        writeSaved(COOKIE_NAME, customerName);
+        writeSaved(COOKIE_CONTACT, customerContact);
+        writeSaved(COOKIE_ADDRESS, deliveryAddress);
+        if (Array.isArray(res.addresses)) {
+          savedAddresses = res.addresses;
+        } else if (!savedAddresses.includes(deliveryAddress)) {
+          savedAddresses.push(deliveryAddress);
+        }
+        els.newAddressInput.value = "";
+        showNewAddressForm = false;
+        renderAddressControls(deliveryAddress);
+        state.cart.clear();
+        els.notes.value = "";
+        renderMenu();
+        renderCart();
+        setDrawer(false);
+        App.toast(`Order #${res.order.id} placed! Opening chat...`, 3200);
+        setChatDrawer(true);
+      } catch (err) {
+        App.toast(err.message, 3200);
+      } finally {
+        els.placeBtn.textContent = "Place Order";
+        els.placeBtn.disabled = state.cart.size === 0;
+      }
+    });
+
+    const editModal = document.getElementById("edit-order-modal");
+    const editBackdrop = document.getElementById("edit-order-backdrop");
+    const editTitle = document.getElementById("edit-order-title");
+    const editItemsEl = document.getElementById("edit-order-items");
+    const editAddSelect = document.getElementById("edit-order-add-select");
+    const editAddBtn = document.getElementById("edit-order-add-btn");
+    const editAddressEl = document.getElementById("edit-order-address");
+    const editNotesEl = document.getElementById("edit-order-notes");
+    const editTotalEl = document.getElementById("edit-order-total");
+    const editSaveBtn = document.getElementById("edit-order-save");
+
+    function closeEditOrderModal() {
+      editingOrderId = null;
+      editingOrderItems = [];
+      editModal.classList.remove("open");
+      editBackdrop.classList.remove("open");
+    }
+
+    function renderEditOrderItems() {
+      let total = 0;
+      if (editingOrderItems.length === 0) {
+        editItemsEl.innerHTML = `<div class="empty-state">Order needs at least one item.</div>`;
+        editTotalEl.textContent = App.money(0);
+        editSaveBtn.disabled = true;
+        return;
+      }
+      editSaveBtn.disabled = false;
+      editItemsEl.innerHTML = editingOrderItems.map((it, idx) => {
+        const line = Number(it.unit_price || 0) * Number(it.quantity || 1);
+        total += line;
+        return `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <strong>${App.esc(it.title)}</strong>
+              <span>${App.money(it.unit_price)} each · ${App.money(line)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.35rem;">
+              <div class="qty-control">
+                <button type="button" onclick="changeEditOrderQty(${idx}, -1)">−</button>
+                <span>${it.quantity}</span>
+                <button type="button" onclick="changeEditOrderQty(${idx}, 1)">+</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:0.25rem 0.45rem;" onclick="removeEditOrderItem(${idx})" title="Remove item">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      editTotalEl.textContent = App.money(total);
+    }
+
+    function changeEditOrderQty(idx, delta) {
+      const it = editingOrderItems[idx];
+      if (!it) return;
+      const next = it.quantity + delta;
+      if (next <= 0) {
+        if (editingOrderItems.length <= 1) {
+          App.toast("Order must keep at least 1 item (or cancel it).");
+          return;
+        }
+        editingOrderItems.splice(idx, 1);
+      } else {
+        it.quantity = Math.min(99, next);
+      }
+      renderEditOrderItems();
+    }
+
+    function removeEditOrderItem(idx) {
+      if (editingOrderItems.length <= 1) {
+        App.toast("Order must keep at least 1 item (or cancel it).");
+        return;
+      }
+      editingOrderItems.splice(idx, 1);
+      renderEditOrderItems();
+    }
+
+    function populateEditAddSelect() {
+      const availableItems = state.items.filter((it) => it.available !== false);
+      if (availableItems.length === 0) {
+        editAddSelect.innerHTML = `<option value="">No in-stock items available</option>`;
+        editAddSelect.disabled = true;
+        editAddBtn.disabled = true;
+        return;
+      }
+      editAddSelect.disabled = false;
+      editAddBtn.disabled = false;
+      editAddSelect.innerHTML = availableItems
+        .map((it) => `<option value="${it.id}">${App.esc(it.title)} — ${App.money(it.price)}</option>`)
+        .join("");
+    }
+
+    editAddBtn.addEventListener("click", () => {
+      const id = Number(editAddSelect.value);
+      if (!id) return;
+      const menuItem = state.items.find((it) => it.id === id);
+      if (!menuItem || menuItem.available === false) return;
+      const existing = editingOrderItems.find((it) => Number(it.menu_item_id) === id);
+      if (existing) {
+        existing.quantity = Math.min(99, existing.quantity + 1);
+      } else {
+        editingOrderItems.push({
+          menu_item_id: menuItem.id,
+          title: menuItem.title,
+          unit_price: menuItem.price,
+          quantity: 1,
+        });
+      }
+      renderEditOrderItems();
+    });
+
+    function openEditOrderModal(orderId) {
+      const order = lastChatOrders.find((o) => o.id === orderId);
+      if (!order) return;
+      editingOrderId = orderId;
+      editingOrderItems = (order.items || []).map((it) => ({
+        menu_item_id: it.menu_item_id,
+        title: it.title,
+        unit_price: it.unit_price,
+        quantity: it.quantity,
+      }));
+      editTitle.textContent = `Edit Order #${orderId}`;
+      editAddressEl.value = order.delivery_address || "";
+      editNotesEl.value = order.notes || "";
+      populateEditAddSelect();
+      renderEditOrderItems();
+      editModal.classList.add("open");
+      editBackdrop.classList.add("open");
+    }
+
+    document.getElementById("edit-order-close").addEventListener("click", closeEditOrderModal);
+    editBackdrop.addEventListener("click", closeEditOrderModal);
+
+    editSaveBtn.addEventListener("click", async () => {
+      if (!editingOrderId || editingOrderItems.length === 0) return;
+      const addr = editAddressEl.value.trim();
+      if (!addr) {
+        editAddressEl.focus();
+        App.toast("Please enter a delivery address.");
+        return;
+      }
+      editSaveBtn.disabled = true;
+      editSaveBtn.textContent = "Saving...";
+      try {
+        await App.api(`/api/orders/${editingOrderId}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            items: editingOrderItems.map((it) => ({
+              menu_item_id: it.menu_item_id,
+              quantity: it.quantity,
+            })),
+            delivery_address: addr,
+            notes: editNotesEl.value.trim(),
+          }),
+        });
+        closeEditOrderModal();
+        App.toast(`Order #${editingOrderId} updated. Kitchen notified.`);
+        await loadClientChat(false, true);
+      } catch (err) {
+        App.toast(err.message, 3500);
+      } finally {
+        editSaveBtn.textContent = "Save Changes";
+        editSaveBtn.disabled = editingOrderItems.length === 0;
+      }
+    });
+
+    async function cancelClientOrder(orderId) {
+      if (!confirm(`Cancel Order #${orderId}?`)) return;
+      const reason = prompt("Optional reason for cancellation:") || "";
+      try {
+        await App.api(`/api/orders/${orderId}/cancel`, {
+          method: "POST",
+          body: JSON.stringify({ reason: reason.trim() }),
+        });
+        App.toast(`Order #${orderId} cancelled. Kitchen notified.`);
+        await loadClientChat(false, true);
+      } catch (err) {
+        App.toast(err.message, 3500);
+      }
+    }
+
+    renderAddressControls();
+    loadStoreStatus();
+    loadMenu();
+    loadClientChat(true, false);
+    renderCart();
+  </script>
+</body>
+</html>

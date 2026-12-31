@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rahat Bakers — Orders</title>
+  <link rel="icon" type="image/png" href="/images/rahat-logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Rahat Bakers Home">
+        <img class="brand-logo" src="/images/rahat-logo.png" alt="Rahat Bakers">
+      </a>
+      <nav class="nav">
+        <a href="/">Menu</a>
+        <a href="/owner" id="nav-owner-link">Owner</a>
+        <a href="/orders" class="active">Orders</a>
+        <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Log Out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="orders-tabs-wrap">
+      <div class="menu-tabs" role="tablist" aria-label="Orders views">
+        <button id="tab-orders" type="button" role="tab" class="menu-tab active" aria-selected="true" onclick="setOrdersTab('orders')">Orders</button>
+        <button id="tab-messages" type="button" role="tab" class="menu-tab" aria-selected="false" onclick="setOrdersTab('messages')">
+          Messages <span id="direct-msg-badge" class="tab-count-badge" style="display:none;">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="page-header">
+      <div>
+        <h1 id="view-heading">Orders</h1>
+        <p id="view-subtitle">Live list of incoming orders. Auto-refreshes every 5 seconds.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+        <button id="alerts-toggle-btn" class="btn btn-secondary btn-sm" type="button">Alerts: Off</button>
+        <button id="test-sound-btn" class="btn btn-secondary btn-sm" type="button" title="Test alert chime">Test Sound</button>
+        <button id="refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+      </div>
+    </div>
+
+    <section id="orders-view" aria-label="Orders list">
+      <div class="filter-bar" id="filter-bar">
+        <button class="chip active" data-status="" type="button">All</button>
+        <button class="chip" data-status="pending" type="button">Pending</button>
+        <button class="chip" data-status="preparing" type="button">Preparing</button>
+        <button class="chip" data-status="ready" type="button">Ready</button>
+        <button class="chip" data-status="completed" type="button">Completed</button>
+        <button class="chip" data-status="cancelled" type="button">Cancelled</button>
+      </div>
+
+      <section id="orders-grid" class="orders-grid" aria-live="polite"></section>
+    </section>
+
+    <section id="messages-view" class="card card-pad messages-panel" aria-label="Customer messages" style="display:none;">
+      <div class="messages-panel-head">
+        <div>
+          <h2>All Conversations</h2>
+          <p class="muted">Every customer chat by user, including direct messages without orders.</p>
+        </div>
+        <span id="messages-count" class="badge badge-pending">0 chats</span>
+      </div>
+      <div id="messages-list" class="messages-list"></div>
+    </section>
+  </main>
+
+  <div id="chat-backdrop" class="drawer-backdrop"></div>
+  <aside id="staff-chat-drawer" class="drawer" aria-label="Customer chat">
+    <div class="drawer-head">
+      <div>
+        <h2 id="staff-chat-title">Customer Chat</h2>
+        <div id="staff-chat-sub" class="muted" style="font-size: 0.8rem;"></div>
+      </div>
+      <button id="staff-chat-close" class="btn btn-secondary btn-sm" type="button">Close</button>
+    </div>
+    <div class="drawer-body" id="staff-chat-body">
+      <div id="staff-chat-meta" class="chat-user-meta"></div>
+      <div id="staff-chat-thread" class="chat-thread"></div>
+    </div>
+    <div class="drawer-foot">
+      <form id="staff-chat-form" class="chat-compose">
+        <input id="staff-chat-input" class="input" type="text" placeholder="Reply to customer..." maxlength="600" autocomplete="off">
+        <button class="btn btn-sm" type="submit">Send</button>
+      </form>
+    </div>
+  </aside>
+
+  <script src="/app.js"></script>
+  <script>
+    const STATUSES = ["pending", "preparing", "ready", "completed", "cancelled"];
+    const state = {
+      activeTab: "orders",
+      statusFilter: "",
+      orders: [],
+      chats: [],
+      activeUserToken: null,
+      activeOrderId: null,
+      lastChatSignature: "",
+      chatPollTimer: null,
+      ordersInitialized: false,
+      chatsInitialized: false,
+      seenOrderIds: new Set(),
+      highlightedOrderIds: new Set(),
+      lastUnreadByUser: new Map(),
+      alertsEnabled: false,
+    };
+
+    const els = {
+      tabOrders: document.getElementById("tab-orders"),
+      tabMessages: document.getElementById("tab-messages"),
+      directMsgBadge: document.getElementById("direct-msg-badge"),
+      viewHeading: document.getElementById("view-heading"),
+      viewSubtitle: document.getElementById("view-subtitle"),
+      ordersView: document.getElementById("orders-view"),
+      messagesView: document.getElementById("messages-view"),
+      grid: document.getElementById("orders-grid"),
+      messagesList: document.getElementById("messages-list"),
+      messagesCount: document.getElementById("messages-count"),
+      refresh: document.getElementById("refresh-btn"),
+      alertsBtn: document.getElementById("alerts-toggle-btn"),
+      testSoundBtn: document.getElementById("test-sound-btn"),
+      filters: document.getElementById("filter-bar"),
+      backdrop: document.getElementById("chat-backdrop"),
+      drawer: document.getElementById("staff-chat-drawer"),
+      chatTitle: document.getElementById("staff-chat-title"),
+      chatSub: document.getElementById("staff-chat-sub"),
+      chatMeta: document.getElementById("staff-chat-meta"),
+      chatBody: document.getElementById("staff-chat-body"),
+      chatThread: document.getElementById("staff-chat-thread"),
+      chatForm: document.getElementById("staff-chat-form"),
+      chatInput: document.getElementById("staff-chat-input"),
+    };
+
+    let audioCtx = null;
+    try {
+      state.alertsEnabled = localStorage.getItem("hearth_alerts_enabled") === "1";
+    } catch (_) {}
+
+    function updateAlertsBtn() {
+      els.alertsBtn.textContent = state.alertsEnabled ? "Alerts: On" : "Alerts: Off";
+      els.alertsBtn.classList.toggle("alerts-active", state.alertsEnabled);
+    }
+
+    function playChime(type = "order") {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const notes = type === "order" ? [587.33, 880] : [523.25, 659.25];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.3);
+        });
+      } catch (_) {}
+    }
+
+    function notifyDesktop(title, body) {
+      if (!state.alertsEnabled) return;
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body });
+        } catch (_) {}
+      }
+    }
+
+    function triggerOrderAlert(newOrders) {
+      if (!newOrders.length) return;
+      const latest = newOrders[0];
+      App.toast(`New Order #${latest.id} from ${latest.customer_name}!`, 4500);
+      if (state.alertsEnabled) {
+        playChime("order");
+        notifyDesktop(
+          `New Order #${latest.id}`,
+          `${latest.customer_name} · ${App.money(latest.total)}`
+        );
+      }
+    }
+
+    function triggerMessageAlert(name, text) {
+      App.toast(`New message from ${name}: ${text}`, 4500);
+      if (state.alertsEnabled) {
+        playChime("message");
+        notifyDesktop(`New message from ${name}`, text);
+      }
+    }
+
+    els.alertsBtn.addEventListener("click", async () => {
+      state.alertsEnabled = !state.alertsEnabled;
+      try {
+        localStorage.setItem("hearth_alerts_enabled", state.alertsEnabled ? "1" : "0");
+      } catch (_) {}
+      updateAlertsBtn();
+      if (state.alertsEnabled) {
+        playChime("order");
+        if ("Notification" in window && Notification.permission === "default") {
+          try { await Notification.requestPermission(); } catch (_) {}
+        }
+        App.toast("Order & message alerts enabled.");
+      } else {
+        App.toast("Alerts muted.");
+      }
+    });
+
+    els.testSoundBtn.addEventListener("click", () => {
+      playChime("order");
+      App.toast("Played test order chime.");
+    });
+
+    function setOrdersTab(tab) {
+      state.activeTab = tab === "messages" ? "messages" : "orders";
+      const isMessages = state.activeTab === "messages";
+      els.tabOrders.classList.toggle("active", !isMessages);
+      els.tabOrders.setAttribute("aria-selected", !isMessages ? "true" : "false");
+      els.tabMessages.classList.toggle("active", isMessages);
+      els.tabMessages.setAttribute("aria-selected", isMessages ? "true" : "false");
+      els.ordersView.style.display = isMessages ? "none" : "block";
+      els.messagesView.style.display = isMessages ? "block" : "none";
+      els.viewHeading.textContent = isMessages ? "Messages" : "Orders";
+      els.viewSubtitle.textContent = isMessages
+        ? "All customer conversations by user, including direct messages without orders."
+        : "Live list of incoming orders. Auto-refreshes every 5 seconds.";
+    }
+
+    async function loadChats() {
+      try {
+        const data = await App.api("/api/chats");
+        const nextChats = data.chats || [];
+        if (state.chatsInitialized) {
+          for (const chat of nextChats) {
+            const prevUnread = state.lastUnreadByUser.get(chat.token) || 0;
+            const curUnread = Number(chat.unread_count || 0);
+            if (curUnread > prevUnread && chat.token !== state.activeUserToken && chat.last_message) {
+              triggerMessageAlert(chat.name || "Guest", chat.last_message.message);
+              break;
+            }
+          }
+        }
+        state.lastUnreadByUser.clear();
+        for (const chat of nextChats) {
+          state.lastUnreadByUser.set(chat.token, Number(chat.unread_count || 0));
+        }
+        state.chatsInitialized = true;
+        state.chats = nextChats;
+        renderChats();
+      } catch (err) {
+        els.messagesList.innerHTML = `<div class="empty-state">${App.esc(err.message)}</div>`;
+      }
+    }
+
+    function renderChats() {
+      const count = state.chats.length;
+      const unreadDirectCount = state.chats
+        .filter((chat) => Number(chat.order_count || 0) === 0)
+        .reduce((sum, chat) => sum + Number(chat.unread_count || 0), 0);
+
+      if (unreadDirectCount > 0) {
+        els.directMsgBadge.textContent = String(unreadDirectCount);
+        els.directMsgBadge.style.display = "inline-flex";
+      } else {
+        els.directMsgBadge.style.display = "none";
+      }
+
+      els.messagesCount.textContent = `${count} chat${count === 1 ? "" : "s"}`;
+      if (count === 0) {
+        els.messagesList.innerHTML = `<div class="muted" style="font-size:0.88rem;">No customer messages yet.</div>`;
+        return;
+      }
+      els.messagesList.innerHTML = state.chats.map((chat) => {
+        const name = chat.name || "Guest";
+        const last = chat.last_message;
+        const unread = Number(chat.unread_count || 0);
+        const orderBadge = chat.order_count > 0
+          ? `<span class="badge badge-completed">${chat.order_count} order${chat.order_count === 1 ? "" : "s"}</span>`
+          : `<span class="badge badge-pending">No orders yet</span>`;
+        const msgBadge = unread > 0
+          ? `<span class="badge" style="background:var(--accent);color:#fff;">${unread} unread</span>`
+          : `<span class="badge" style="background:var(--accent-soft);color:var(--accent);">${chat.message_count} msg</span>`;
+        const isActive = state.activeUserToken === chat.token ? "active" : "";
+        return `
+          <button type="button" class="message-thread-row ${isActive}" onclick="openUserChat('${App.esc(chat.token)}', null)">
+            <div class="message-thread-top">
+              <div class="message-thread-name">
+                <strong>${App.esc(name)}</strong>
+                ${chat.contact ? `<span class="muted">${App.esc(chat.contact)}</span>` : ""}
+              </div>
+              <div style="display:flex;align-items:center;gap:0.4rem;">
+                ${orderBadge}
+                ${msgBadge}
+              </div>
+            </div>
+            ${last ? `
+              <div class="message-thread-preview">
+                <span><strong>${last.sender === "client" ? App.esc(name) : "Staff"}:</strong> ${App.esc(last.message)}</span>
+                <span class="muted" style="flex-shrink:0;">${App.esc(App.formatTime(last.created_at))}</span>
+              </div>
+            ` : ""}
+          </button>
+        `;
+      }).join("");
+    }
+
+    async function loadOrders() {
+      try {
+        const url = state.statusFilter
+          ? `/api/orders?status=${encodeURIComponent(state.statusFilter)}`
+          : "/api/orders";
+        const data = await App.api(url);
+        const nextOrders = data.orders || [];
+        if (state.ordersInitialized && !state.statusFilter) {
+          const freshPending = nextOrders.filter(
+            (o) => o.status === "pending" && !state.seenOrderIds.has(o.id)
+          );
+          if (freshPending.length > 0) {
+            freshPending.forEach((o) => state.highlightedOrderIds.add(o.id));
+            triggerOrderAlert(freshPending);
+          }
+        }
+        nextOrders.forEach((o) => state.seenOrderIds.add(o.id));
+        if (!state.statusFilter) state.ordersInitialized = true;
+        state.orders = nextOrders;
+        renderOrders();
+      } catch (err) {
+        els.grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">${App.esc(err.message)}</div>`;
+      }
+    }
+
+    function renderOrders() {
+      if (state.orders.length === 0) {
+        const label = state.statusFilter ? `No ${state.statusFilter} orders.` : "No orders yet.";
+        els.grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">${label}</div>`;
+        return;
+      }
+
+      const sortedOrders = [...state.orders].sort((a, b) => {
+        const ra = STATUSES.indexOf(a.status);
+        const rb = STATUSES.indexOf(b.status);
+        const rankA = ra === -1 ? STATUSES.length : ra;
+        const rankB = rb === -1 ? STATUSES.length : rb;
+        if (rankA !== rankB) return rankA - rankB;
+        return Number(b.id || 0) - Number(a.id || 0);
+      });
+
+      els.grid.innerHTML = sortedOrders.map((order) => {
+        const itemsHtml = order.items.map((it) => `
+          <li>
+            <span><strong>${it.quantity}×</strong> ${App.esc(it.title)}</span>
+            <span class="muted">${App.money(it.line_total)}</span>
+          </li>
+        `).join("");
+
+        const optionsHtml = STATUSES.map((st) => `
+          <option value="${st}" ${order.status === st ? "selected" : ""}>${st[0].toUpperCase() + st.slice(1)}</option>
+        `).join("");
+
+        const orderCountNote = order.user_order_count > 1 ? ` · ${order.user_order_count} orders` : "";
+        const unreadCount = Number(order.unread_count || 0);
+        const msgBadge = unreadCount > 0 && order.last_unread_message
+          ? `<div class="order-msg-preview">
+               <span><strong>Client:</strong> ${App.esc(order.last_unread_message.message)}</span>
+               <span class="badge" style="background:var(--accent);color:#fff;flex-shrink:0;">${unreadCount} unread</span>
+             </div>`
+          : `<div class="muted" style="font-size:0.8rem;">Click card to open user chat${orderCountNote}</div>`;
+
+        const isNew = state.highlightedOrderIds.has(order.id);
+        return `
+          <article class="card order-card order-card-clickable ${isNew ? "order-card-new" : ""}" onclick="openUserChatForOrder(${order.id})">
+            <div class="order-top">
+              <div>
+                <div class="order-id">Order #${order.id}</div>
+                <div class="order-time">${App.esc(App.formatTime(order.created_at))}</div>
+              </div>
+              <span class="badge badge-${App.esc(order.status)}">${App.esc(order.status)}</span>
+            </div>
+
+            <div class="order-customer">
+              <strong>${App.esc(order.customer_name)}</strong>
+              ${order.customer_contact ? `<span class="muted">${App.esc(order.customer_contact)}</span>` : ""}
+            </div>
+
+            <div class="order-address">
+              <span class="order-address-label">Delivery Address</span>
+              ${order.delivery_address
+                ? `<span>${App.esc(order.delivery_address)}</span>`
+                : `<span class="muted">Not provided</span>`
+              }
+            </div>
+
+            ${order.notes ? `<div class="order-notes">${App.esc(order.notes)}</div>` : ""}
+
+            <ul class="order-items">${itemsHtml}</ul>
+
+            ${msgBadge}
+
+            <div class="order-foot">
+              <span class="order-total">Total ${App.money(order.total)}</span>
+              <select class="select" style="width: auto; padding: 0.36rem 0.65rem; font-size: 0.84rem;" onclick="event.stopPropagation()" onchange="changeStatus(${order.id}, this.value)">
+                ${optionsHtml}
+              </select>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function changeStatus(orderId, status) {
+      try {
+        await App.api(`/api/orders/${orderId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        });
+        App.toast(`Order #${orderId} marked ${status}.`);
+        await loadOrders();
+        if (state.activeUserToken) {
+          await loadStaffChat(state.activeUserToken, true, false);
+        }
+      } catch (err) {
+        App.toast(err.message);
+      }
+    }
+
+    function closeUserChat() {
+      state.activeUserToken = null;
+      state.activeOrderId = null;
+      state.lastChatSignature = "";
+      clearInterval(state.chatPollTimer);
+      state.chatPollTimer = null;
+      renderChats();
+      els.drawer.classList.remove("open");
+      els.backdrop.classList.remove("open");
+    }
+
+    async function openUserChat(userToken, orderId = null) {
+      if (!userToken) {
+        App.toast("No chat account linked to this order.");
+        return;
+      }
+      state.activeOrderId = orderId;
+      state.activeUserToken = userToken;
+      state.lastChatSignature = "";
+      renderChats();
+      els.drawer.classList.add("open");
+      els.backdrop.classList.add("open");
+      await loadStaffChat(userToken, false, true);
+      await Promise.all([loadOrders(), loadChats()]);
+      clearInterval(state.chatPollTimer);
+      state.chatPollTimer = setInterval(() => {
+        if (state.activeUserToken) loadStaffChat(state.activeUserToken, true, false);
+      }, 4000);
+    }
+
+    async function openUserChatForOrder(orderId) {
+      state.highlightedOrderIds.delete(orderId);
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order || !order.user_token) {
+        App.toast("No chat account linked to this order.");
+        return;
+      }
+      await openUserChat(order.user_token, orderId);
+    }
+
+    async function loadStaffChat(userToken, silent = false, forceScroll = false) {
+      try {
+        const data = await App.api(`/api/users/${encodeURIComponent(userToken)}/chat`);
+        const u = data.user || {};
+        const orders = data.orders || [];
+        const msgs = data.messages || [];
+        const displayName = u.name || (orders[orders.length - 1] && orders[orders.length - 1].customer_name) || "Customer";
+        const displayContact = u.contact || (orders[orders.length - 1] && orders[orders.length - 1].customer_contact) || "";
+        const shortToken = (u.token || "").slice(0, 12);
+
+        els.chatTitle.textContent = displayName;
+        els.chatSub.textContent = `${displayContact ? displayContact + " · " : ""}${orders.length} order${orders.length === 1 ? "" : "s"} · ${msgs.length} message${msgs.length === 1 ? "" : "s"}`;
+        els.chatMeta.innerHTML = `
+          <span class="chat-token-pill" title="${App.esc(u.token || "")}">Cookie ID: ${App.esc(shortToken)}${(u.token || "").length > 12 ? "…" : ""}</span>
+          <span>First seen ${App.esc(App.formatTime(u.created_at))}</span>
+        `;
+
+        const sig = JSON.stringify([
+          state.activeOrderId,
+          orders.map((o) => [o.id, o.status, o.total]),
+          msgs.map((m) => m.id),
+        ]);
+        if (sig !== state.lastChatSignature || forceScroll) {
+          const changed = sig !== state.lastChatSignature;
+          state.lastChatSignature = sig;
+          els.chatThread.innerHTML = App.renderChatTimeline({
+            orders,
+            messages: msgs,
+            viewer: "staff",
+            customerName: displayName,
+            highlightOrderId: state.activeOrderId,
+          });
+          if (changed || forceScroll) {
+            els.chatBody.scrollTop = els.chatBody.scrollHeight;
+          }
+        }
+      } catch (err) {
+        if (!silent) App.toast(err.message);
+      }
+    }
+
+    document.getElementById("staff-chat-close").addEventListener("click", closeUserChat);
+    els.backdrop.addEventListener("click", closeUserChat);
+
+    els.chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!state.activeUserToken) return;
+      const text = els.chatInput.value.trim();
+      if (!text) return;
+      els.chatInput.value = "";
+      try {
+        await App.api(`/api/users/${encodeURIComponent(state.activeUserToken)}/chat`, {
+          method: "POST",
+          body: JSON.stringify({ message: text }),
+        });
+        await loadStaffChat(state.activeUserToken, false, true);
+        await Promise.all([loadOrders(), loadChats()]);
+      } catch (err) {
+        App.toast(err.message);
+      }
+    });
+
+    els.filters.addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      els.filters.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      btn.classList.add("active");
+      state.statusFilter = btn.dataset.status || "";
+      loadOrders();
+    });
+
+    els.refresh.addEventListener("click", () => {
+      loadOrders();
+      loadChats();
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      try {
+        await App.api("/api/auth/logout", { method: "POST" });
+      } finally {
+        window.location.replace("/login");
+      }
+    });
+
+    (async () => {
+      try {
+        const me = await App.api("/api/auth/me");
+        if (me && me.role !== "owner") {
+          const ownerLink = document.getElementById("nav-owner-link");
+          if (ownerLink) ownerLink.style.display = "none";
+        }
+      } catch (_) {}
+    })();
+
+    updateAlertsBtn();
+    loadOrders();
+    loadChats();
+    setInterval(() => {
+      loadOrders();
+      loadChats();
+    }, 5000);
+  </script>
+</body>
+</html>

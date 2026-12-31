@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rahat Bakers — Sign In</title>
+  <link rel="icon" type="image/png" href="/images/rahat-logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Rahat Bakers Home">
+        <img class="brand-logo" src="/images/rahat-logo.png" alt="Rahat Bakers">
+      </a>
+      <nav class="nav">
+        <a href="/">Menu</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container auth-wrap">
+    <section class="card card-pad auth-card">
+      <h1 style="margin: 0 0 0.3rem; font-size: 1.5rem;">Staff Sign In</h1>
+      <p class="muted" style="margin: 0 0 1.25rem; font-size: 0.9rem;">Sign in with your Owner or Kitchen Staff account to manage orders and menu items.</p>
+      <div id="login-error" class="auth-error" style="display: none;"></div>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" class="input" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" class="input" type="password" autocomplete="current-password" required>
+        </div>
+        <button id="login-submit" class="btn" style="width: 100%; margin-top: 0.25rem;" type="submit">Sign In</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const rawNext = params.get("next") || "";
+    const form = document.getElementById("login-form");
+    const errBox = document.getElementById("login-error");
+    const submitBtn = document.getElementById("login-submit");
+
+    function safeNext(role) {
+      if (rawNext.startsWith("/") && !rawNext.startsWith("//")) {
+        if (role === "staff" && rawNext === "/owner") return "/orders";
+        return rawNext;
+      }
+      return role === "owner" ? "/owner" : "/orders";
+    }
+
+    function showError(msg) {
+      errBox.textContent = msg;
+      errBox.style.display = "block";
+    }
+
+    // Redirect immediately if already signed in
+    (async () => {
+      try {
+        const me = await App.api("/api/auth/me");
+        if (me && me.authenticated) {
+          window.location.replace(safeNext(me.role));
+        }
+      } catch (_) {}
+    })();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.style.display = "none";
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!username || !password) {
+        showError("Enter both username and password.");
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+      try {
+        const res = await App.api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ username, password }),
+        });
+        window.location.replace(safeNext(res.role));
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign In";
+      }
+    });
+  </script>
+</body>
+</html>
